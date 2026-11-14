@@ -26,8 +26,8 @@ export class ClientService {
     return this.http.get<Utilisateur>(`${this.base}/${id}`);
   }
 
-  mettreAJourProfil(id: string, profil: Partial<Utilisateur>): Observable<Utilisateur> {
-    return this.http.put<Utilisateur>(`${this.base}/${id}`, profil);
+  mettreAJourProfil(_id: string, profil: Partial<Utilisateur>): Observable<Utilisateur> {
+    return this.http.patch<Utilisateur>(`${this.base}/complete-profile`, profil);
   }
 
   mesProjets(): Observable<ProjetVue[]> {

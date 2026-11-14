@@ -1,6 +1,9 @@
 import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { SharedModule } from '../../shared/shared.module';
+import { AnnuaireComponent } from '../../shared/components/annuaire.component';
+import { ChantiersListeComponent } from '../../shared/components/chantiers-liste.component';
+import { ChantierDetailComponent } from '../../shared/components/chantier-detail.component';
 import { KycGuard } from '../../core/guards/kyc.guard';
 import { DashboardComponent } from './pages/dashboard.component';
 import { ProjetFormComponent } from './pages/projet-form.component';
@@ -24,7 +27,10 @@ import { PropositionsComponent } from './pages/propositions.component';
         data: { kycMinimum: 'NIVEAU_2_IDENTITE_DECLAREE' }
       },
       { path: 'projets/:id', component: ProjetDetailComponent },
-      { path: 'propositions', component: PropositionsComponent }
+      { path: 'propositions', component: PropositionsComponent },
+      { path: 'chantiers', component: ChantiersListeComponent },
+      { path: 'chantiers/:id', component: ChantierDetailComponent },
+      { path: 'annuaire', component: AnnuaireComponent }
     ])
   ]
 })

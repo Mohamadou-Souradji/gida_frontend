@@ -16,6 +16,8 @@ import { CandidatureAO } from '../../../shared/models/projet.model';
       </div>
     </div>
 
+    <div class="info" *ngIf="retenue()">{{ 'Une offre est retenue : cet appel d’offres est attribué. Les autres candidatures sont non retenues et leurs auteurs sont prévenus.' | t }}</div>
+
     <div class="squelette" *ngIf="!charge"></div>
 
     <div class="etat-vide" *ngIf="charge && !candidatures.length">
@@ -24,7 +26,7 @@ import { CandidatureAO } from '../../../shared/models/projet.model';
       <p>{{ 'Les candidatures apparaîtront ici dès qu’un prestataire répond.' | t }}</p>
     </div>
 
-    <article class="carte-section" *ngFor="let c of candidatures">
+    <article class="carte-section" *ngFor="let c of candidaturesTriees()">
       <header class="carte-section__entete">
         <div>
           <h3 class="mission__titre">{{ c.candidat | nom }}</h3>
@@ -81,6 +83,15 @@ export class CandidaturesComponent implements OnInit {
       this.candidatures = res;
       this.charge = true;
     });
+  }
+
+  /** Comparaison : les offres les moins chères en premier (PA-8). */
+  candidaturesTriees(): CandidatureAO[] {
+    return [...this.candidatures].sort((a, b) => (a.montantPropositionFcfa ?? 0) - (b.montantPropositionFcfa ?? 0));
+  }
+
+  retenue(): boolean {
+    return this.candidatures.some(c => c.statut === 'RETENUE');
   }
 
   statuer(c: CandidatureAO, statut: string): void {

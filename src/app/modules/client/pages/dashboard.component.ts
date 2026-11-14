@@ -14,6 +14,8 @@ import { ProjetVue } from '../../../shared/models/projet.model';
       <div class="page-entete__actions">
         <a class="btn btn-secondaire" routerLink="/client/profil"><gj-icone nom="user" [taille]="16"></gj-icone>{{ 'Mon profil' | t }}</a>
         <a class="btn btn-secondaire" routerLink="/client/propositions"><gj-icone nom="file" [taille]="16"></gj-icone>{{ 'Propositions d’études' | t }}</a>
+        <a class="btn btn-secondaire" routerLink="/client/chantiers"><gj-icone nom="briefcase" [taille]="16"></gj-icone>{{ 'Mes chantiers' | t }}</a>
+        <a class="btn btn-secondaire" routerLink="/client/annuaire"><gj-icone nom="search" [taille]="16"></gj-icone>{{ 'Annuaire' | t }}</a>
         <a class="btn" routerLink="/client/projets/nouveau"><gj-icone nom="plus" [taille]="16"></gj-icone>{{ 'Nouveau projet' | t }}</a>
       </div>
     </div>

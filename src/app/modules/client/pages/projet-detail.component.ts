@@ -136,6 +136,9 @@ import { Utilisateur } from '../../../shared/models/user.model';
         </form>
       </section>
 
+      <!-- Devis recus : comparer et accepter (PA-5) -->
+      <gj-devis-projet *ngIf="v.projet.publie" [projetId]="v.projet.id"></gj-devis-projet>
+
       <!-- 2. Engagement d'un prestataire -->
       <section class="carte-section" *ngIf="v.projet.publie && !v.escrow">
         <div class="carte-section__entete">

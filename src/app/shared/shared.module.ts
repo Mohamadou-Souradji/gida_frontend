@@ -8,11 +8,19 @@ import { MissionsComponent } from './components/missions.component';
 import { ProjetsOuvertsComponent } from './components/projets-ouverts.component';
 import { ProfilFormComponent } from './components/profil-form.component';
 import { IconeComponent } from './components/icone.component';
+import { DevisPrestataireComponent } from './components/devis-prestataire.component';
+import { DevisProjetComponent } from './components/devis-projet.component';
+import { ChantiersListeComponent } from './components/chantiers-liste.component';
+import { ChantierDetailComponent } from './components/chantier-detail.component';
+import { ReclamationsComponent } from './components/reclamations.component';
+import { AnnuaireComponent } from './components/annuaire.component';
 
 /** Elements partages par tous les modules de profil : pipes (traduction, FCFA...) et composants communs. */
 const DECLARATIONS = [
   TraductionPipe, FcfaPipe, FichierPipe, NomPipe, LibellePipe, BadgePipe,
-  NotationFormComponent, MissionsComponent, ProjetsOuvertsComponent, ProfilFormComponent, IconeComponent
+  NotationFormComponent, MissionsComponent, ProjetsOuvertsComponent, ProfilFormComponent, IconeComponent,
+  DevisPrestataireComponent, DevisProjetComponent, ChantiersListeComponent, ChantierDetailComponent,
+  ReclamationsComponent, AnnuaireComponent
 ];
 
 @NgModule({

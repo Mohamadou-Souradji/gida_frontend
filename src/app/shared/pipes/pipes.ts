@@ -87,7 +87,7 @@ const LIBELLES: Record<string, string> = {
   SOUMISE: 'Soumise',
   EN_EVALUATION: 'En évaluation',
   RETENUE: 'Retenue',
-  REJETEE: 'Rejetée',
+  REJETEE: 'Non retenue',
   ENVOYEE: 'Envoyée',
   ACCEPTEE: 'Acceptée',
   REFUSEE: 'Refusée',
@@ -111,7 +111,16 @@ const LIBELLES: Record<string, string> = {
   SANS_PROFIL: 'Sans profil',
   STANDARD: 'Standard (2 %)',
   PREMIUM: 'Premium (1,5 %)',
-  PRO: 'Pro (1 %)'
+  PRO: 'Pro (1 %)',
+  EN_ATTENTE_DU_DEPOT: 'En attente du dépôt',
+  EN_RECLAMATION: 'En réclamation',
+  A_VENIR: 'À venir',
+  ARGENT_SECURISE: 'Argent sécurisé',
+  PREUVE_ENVOYEE: 'Preuve envoyée',
+  CORRECTION_DEMANDEE: 'Correction demandée',
+  VALIDEE: 'Validée',
+  VERSEE: 'Versée',
+  ANNULEE: 'Annulée',
 };
 
 const CLASSES: Record<string, string> = {

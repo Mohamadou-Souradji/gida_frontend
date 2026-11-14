@@ -19,6 +19,9 @@ import { AppelOffre, CandidatureAO } from '../../../shared/models/projet.model';
       <div class="page-entete__actions">
         <a class="btn btn-secondaire" routerLink="/entreprise-btp/missions"><gj-icone nom="briefcase" [taille]="16"></gj-icone>{{ 'Mes missions' | t }}</a>
         <a class="btn btn-secondaire" routerLink="/entreprise-btp/projets"><gj-icone nom="layers" [taille]="16"></gj-icone>{{ 'Projets ouverts' | t }}</a>
+        <a class="btn btn-secondaire" routerLink="/entreprise-btp/devis"><gj-icone nom="file" [taille]="16"></gj-icone>{{ 'Mes devis' | t }}</a>
+        <a class="btn btn-secondaire" routerLink="/entreprise-btp/chantiers"><gj-icone nom="briefcase" [taille]="16"></gj-icone>{{ 'Mes chantiers' | t }}</a>
+        <a class="btn btn-secondaire" routerLink="/entreprise-btp/annuaire"><gj-icone nom="search" [taille]="16"></gj-icone>{{ 'Annuaire' | t }}</a>
         <a class="btn btn-secondaire" routerLink="/entreprise-btp/profil"><gj-icone nom="user" [taille]="16"></gj-icone>{{ 'Mon profil' | t }}</a>
       </div>
     </div>
@@ -87,6 +90,7 @@ import { AppelOffre, CandidatureAO } from '../../../shared/models/projet.model';
           <span class="aide-champ">{{ c.montantPropositionFcfa | fcfa }}</span>
         </div>
         <span [class]="c.statut | badge">{{ c.statut | libelle }}</span>
+        <span class="aide-champ" *ngIf="c.statut === 'RETENUE'">{{ 'Votre offre est retenue.' | t }}</span>
       </li>
     </ul>
   `

@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ApiService } from '../../core/services/api.service';
+import { AuthService } from '../../core/services/auth.service';
 import { Projet } from '../models/projet.model';
 
 /** Vitrine des projets publies sans prestataire (artisans, entreprises, experts). */
@@ -40,6 +41,7 @@ import { Projet } from '../models/projet.model';
         <a class="btn btn-secondaire btn-pleine" [routerLink]="['/compte/messagerie']" [queryParams]="{ a: p.client?.id, projet: p.id }">
           <gj-icone nom="message" [taille]="16"></gj-icone>{{ 'Contacter le client' | t }}
         </a>
+        <a *ngIf="peutDevis()" class="btn btn-pleine" [routerLink]="lienDevis(p.id)">{{ 'Répondre par un devis' | t }}</a>
       </article>
     </div>
   `
@@ -48,7 +50,18 @@ export class ProjetsOuvertsComponent implements OnInit {
   projets: Projet[] = [];
   charge = false;
 
-  constructor(private api: ApiService) {}
+  constructor(private api: ApiService, private auth: AuthService) {}
+
+  /** Artisan et entreprise BTP peuvent repondre par un devis. */
+  peutDevis(): boolean {
+    const profil = this.auth.getProfileType();
+    return profil === 'ARTISAN' || profil === 'ENTREPRISE_BTP';
+  }
+
+  lienDevis(projetId: string): string {
+    const base = this.auth.getProfileType() === 'ENTREPRISE_BTP' ? '/entreprise-btp' : '/artisan';
+    return `${base}/devis/nouveau/${projetId}`;
+  }
 
   ngOnInit(): void {
     this.api.projetsOuverts().subscribe(res => {
