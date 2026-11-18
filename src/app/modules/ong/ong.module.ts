@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { SharedModule } from '../../shared/shared.module';
+import { AnnuaireComponent } from '../../shared/components/annuaire.component';
 import { OngAppelsOffresComponent } from './pages/appels-offres.component';
 import { CandidaturesComponent } from './pages/candidatures.component';
 import { OngProfilComponent } from './pages/profil.component';
@@ -13,7 +14,8 @@ import { OngProfilComponent } from './pages/profil.component';
     RouterModule.forChild([
       { path: '', component: OngAppelsOffresComponent },
       { path: 'appels-offres/:appelOffreId/candidatures', component: CandidaturesComponent },
-      { path: 'profil', component: OngProfilComponent }
+      { path: 'profil', component: OngProfilComponent },
+      { path: 'annuaire', component: AnnuaireComponent }
     ])
   ]
 })

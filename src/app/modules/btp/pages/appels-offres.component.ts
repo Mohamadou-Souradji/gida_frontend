@@ -16,14 +16,6 @@ import { AppelOffre, CandidatureAO } from '../../../shared/models/projet.model';
         <h2>{{ 'Appels d’offres' | t }}</h2>
         <p>{{ 'Recherchez les appels d’offres et suivez vos candidatures.' | t }}</p>
       </div>
-      <div class="page-entete__actions">
-        <a class="btn btn-secondaire" routerLink="/entreprise-btp/missions"><gj-icone nom="briefcase" [taille]="16"></gj-icone>{{ 'Mes missions' | t }}</a>
-        <a class="btn btn-secondaire" routerLink="/entreprise-btp/projets"><gj-icone nom="layers" [taille]="16"></gj-icone>{{ 'Projets ouverts' | t }}</a>
-        <a class="btn btn-secondaire" routerLink="/entreprise-btp/devis"><gj-icone nom="file" [taille]="16"></gj-icone>{{ 'Mes devis' | t }}</a>
-        <a class="btn btn-secondaire" routerLink="/entreprise-btp/chantiers"><gj-icone nom="briefcase" [taille]="16"></gj-icone>{{ 'Mes chantiers' | t }}</a>
-        <a class="btn btn-secondaire" routerLink="/entreprise-btp/annuaire"><gj-icone nom="search" [taille]="16"></gj-icone>{{ 'Annuaire' | t }}</a>
-        <a class="btn btn-secondaire" routerLink="/entreprise-btp/profil"><gj-icone nom="user" [taille]="16"></gj-icone>{{ 'Mon profil' | t }}</a>
-      </div>
     </div>
 
     <form class="recherche recherche--simple" (ngSubmit)="rechercher()">

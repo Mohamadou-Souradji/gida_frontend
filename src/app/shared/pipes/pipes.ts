@@ -65,7 +65,7 @@ const LIBELLES: Record<string, string> = {
   // Escrow
   DRAFT: 'À payer',
   PENDING_PAYMENT: 'Paiement en cours',
-  FUNDED: 'Fonds sécurisés',
+  FUNDED: 'Argent sécurisé',
   PARTIAL_RELEASE: 'Paiement partiel',
   COMPLETED: 'Terminé',
   DISPUTED: 'Litige',
@@ -121,6 +121,31 @@ const LIBELLES: Record<string, string> = {
   VALIDEE: 'Validée',
   VERSEE: 'Versée',
   ANNULEE: 'Annulée',
+  // Devis, propositions, reclamations, projets (dossier P1)
+  ENVOYE: 'Envoyé',
+  VU: 'Vu',
+  ACCEPTE_EN_ATTENTE: 'Accepté, en attente',
+  CONFIRME: 'Confirmé',
+  NON_RETENU: 'Non retenu',
+  RETIRE: 'Retiré',
+  EXPIRE: 'Expiré',
+  REMPLACE: 'Remplacé',
+  REMPLACEE: 'Remplacée',
+  RETIREE: 'Retirée',
+  PRESTATAIRE_CHOISI: 'Prestataire choisi',
+  OUVERTE: 'Ouverte',
+  EN_MEDIATION: 'En médiation',
+  RESOLUE: 'Résolue',
+  VERSER: 'Verser au prestataire',
+  REMBOURSER: 'Rembourser le client',
+  PARTAGER: 'Partager',
+  REPRENDRE: 'Reprendre l\'étape',
+  CLIENT: 'Client',
+  PRESTATAIRE: 'Prestataire',
+  INGENIEUR_SUIVI: 'Ingénieur de suivi',
+  TELEPHONE_VERIFIE: 'Téléphone vérifié',
+  IDENTITE_VERIFIEE: 'Identité vérifiée',
+  PROFESSIONNEL_VERIFIE: 'Professionnel vérifié',
 };
 
 const CLASSES: Record<string, string> = {
@@ -132,7 +157,12 @@ const CLASSES: Record<string, string> = {
   ACCEPTEE: 'badge-success', REFUSEE: 'badge-danger', APPROUVE: 'badge-success', EN_ATTENTE: 'badge-warning',
   AVAILABLE_NOW: 'badge-success', UNAVAILABLE: '',
   ATTENTE_PAIEMENT: 'badge-warning', EN_COURS: 'badge-info', TERMINE: 'badge-success', BROUILLON: '',
-  SUPER_ADMIN: 'badge-gold', OPERATEUR_KYC: 'badge-info', GESTIONNAIRE_FINANCES: 'badge-success', LECTEUR: ''
+  SUPER_ADMIN: 'badge-gold', OPERATEUR_KYC: 'badge-info', GESTIONNAIRE_FINANCES: 'badge-success', LECTEUR: '',
+  ENVOYE: 'badge-info', VU: 'badge-info', ACCEPTE_EN_ATTENTE: 'badge-warning', CONFIRME: 'badge-success',
+  NON_RETENU: '', RETIRE: 'badge-danger', EXPIRE: '', REMPLACE: '', REMPLACEE: '', RETIREE: 'badge-danger',
+  PRESTATAIRE_CHOISI: 'badge-success', OUVERTE: 'badge-danger', EN_MEDIATION: 'badge-warning', RESOLUE: 'badge-success',
+  EN_ATTENTE_DU_DEPOT: 'badge-warning', EN_RECLAMATION: 'badge-danger', ANNULE: 'badge-danger',
+  IDENTITE_VERIFIEE: 'badge-success', PROFESSIONNEL_VERIFIE: 'badge-gold', TELEPHONE_VERIFIE: 'badge-info'
 };
 
 /** Libelle francais d'un code (statut, profil, niveau KYC, operateur), traduit en haoussa si besoin. */

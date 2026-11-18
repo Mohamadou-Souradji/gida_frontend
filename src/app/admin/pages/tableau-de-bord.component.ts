@@ -58,18 +58,18 @@ const MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 
           <strong>{{ d.retraitsFcfa | fcfa }}</strong>
           <span class="tuile__aide">{{ 'versés aux utilisateurs' | t }}</span>
         </div>
-        <div class="tuile">
+        <a class="tuile tuile--lien" routerLink="/admin/utilisateurs">
           <span class="tuile__icone"><gj-icone nom="users"></gj-icone></span>
           <span class="tuile__libelle">{{ 'Utilisateurs' | t }}</span>
           <strong>{{ d.utilisateurs }}</strong>
-          <span class="tuile__aide">+{{ d.nouveaux30j }} {{ 'en 30 jours' | t }} · {{ d.comptesSuspendus }} {{ 'suspendu(s)' | t }}</span>
-        </div>
-        <div class="tuile">
+          <span class="tuile__aide">+{{ d.nouveaux30j }} {{ 'en 30 jours' | t }} · {{ d.comptesSuspendus }} {{ 'suspendu(s)' | t }} · {{ 'voir la liste' | t }}</span>
+        </a>
+        <a class="tuile tuile--lien" routerLink="/admin/projets">
           <span class="tuile__icone"><gj-icone nom="briefcase"></gj-icone></span>
           <span class="tuile__libelle">{{ 'Projets' | t }}</span>
           <strong>{{ d.projets }}</strong>
           <span class="tuile__aide">{{ d.projetsPublies }} {{ 'publiés' | t }} · {{ d.projetsAvecPrestataire }} {{ 'avec prestataire' | t }}</span>
-        </div>
+        </a>
         <a class="tuile tuile--lien" routerLink="/admin/litiges" [class.tuile--danger]="d.litigesOuverts > 0">
           <span class="tuile__icone tuile__icone--rouge"><gj-icone nom="scale"></gj-icone></span>
           <span class="tuile__libelle">{{ 'Litiges ouverts' | t }}</span>
@@ -94,19 +94,19 @@ const MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 
       <div class="bo-grille">
         <section class="carte">
           <h3 class="carte-titre"><gj-icone nom="users"></gj-icone>{{ 'Utilisateurs par profil' | t }}</h3>
-          <div class="repartition" *ngFor="let r of profils">
+          <a class="repartition repartition--lien" *ngFor="let r of profils" routerLink="/admin/utilisateurs" [queryParams]="{ profil: r.cle }">
             <span class="repartition__libelle">{{ r.cle | libelle }}</span>
             <span class="repartition__piste"><span class="repartition__barre" [style.width.%]="r.part"></span></span>
             <span class="repartition__valeur">{{ r.valeur }}</span>
-          </div>
+          </a>
         </section>
         <section class="carte">
           <h3 class="carte-titre"><gj-icone nom="shield"></gj-icone>{{ 'Niveaux KYC' | t }}</h3>
-          <div class="repartition" *ngFor="let r of kycs">
+          <a class="repartition repartition--lien" *ngFor="let r of kycs" routerLink="/admin/utilisateurs" [queryParams]="{ niveau: r.cle }">
             <span class="repartition__libelle">{{ r.cle | libelle }}</span>
             <span class="repartition__piste"><span class="repartition__barre" [style.width.%]="r.part"></span></span>
             <span class="repartition__valeur">{{ r.valeur }}</span>
-          </div>
+          </a>
         </section>
       </div>
 

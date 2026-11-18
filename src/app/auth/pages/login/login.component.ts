@@ -5,245 +5,259 @@ import { AuthService } from '../../../core/services/auth.service';
 import { I18nService } from '../../../core/services/i18n.service';
 import { ProfileType } from '../../../shared/models/user.model';
 
+const CLE_IDENTIFIANT = 'gj_identifiant_memorise';
+
 /**
- * Connexion / inscription par code a usage unique, commune aux 6 profils (regle n5).
- * Etape 1 : telephone (+ email a l'inscription) -> le code part par email.
- * Etape 2 : code (+ choix du profil a la premiere connexion).
+ * Chaîne d'authentification, commune aux 6 profils.
+ * Étapes : connexion (identifiant ou email + mot de passe) ;
+ * création de compte (téléphone, email, code par email, inscription) ;
+ * mot de passe oublié (email, code, nouveau mot de passe).
  */
 @Component({
   selector: 'gj-login',
   template: `
     <section class="auth">
-      <div class="auth__coque">
+      <div class="auth__carte">
 
-        <aside class="auth__panneau">
-          <div class="auth__marque">
-            <img class="auth__logo-img" src="assets/logo-gida-jari.jpeg" alt="Logo Gida Jari" />
-            <h2>Gida Jari</h2>
-            <p>{{ 'La maison de demain' | t }}</p>
+        <!-- Visuel : photo, vague bleue et signature -->
+        <aside class="auth__visuel" aria-hidden="true">
+          <div class="auth__signature">
+            <span class="auth__signature-titre">Gida Jari</span>
+            <span class="auth__signature-texte">Ensemble pour une<br />gestion efficace</span>
           </div>
-
-          <ul class="auth__atouts">
-            <li>
-              <span class="auth__atout-icone">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>
-                  <path d="m9 12 2 2 4-4"/>
-                </svg>
-              </span>
-              <span>
-                <strong>{{ 'Fonds sécurisés' | t }}</strong><br />
-                {{ "Le paiement reste bloqué jusqu'à la validation du travail." | t }}
-              </span>
-            </li>
-            <li>
-              <span class="auth__atout-icone">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="m16 11 2 2 4-4"/>
-                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                  <circle cx="9" cy="7" r="4"/>
-                </svg>
-              </span>
-              <span>
-                <strong>{{ 'Identité vérifiée par niveaux' | t }}</strong><br />
-                {{ "De l'email vérifié jusqu'à la vérification terrain." | t }}
-              </span>
-            </li>
-            <li>
-              <span class="auth__atout-icone">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/>
-                  <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
-                </svg>
-              </span>
-              <span>
-                <strong>{{ 'Mobile Money' | t }}</strong><br />
-                {{ 'Payez et soyez payé avec les opérateurs locaux.' | t }}
-              </span>
-            </li>
-          </ul>
         </aside>
 
+        <!-- Formulaire -->
         <div class="auth__formulaire">
 
-          <!-- Mot de passe oublie : saisie de l'email -->
-          <ng-container *ngIf="etape === 'oubli'">
-            <h1>{{ 'Mot de passe oublié' | t }}</h1>
-            <p class="auth__sous-titre">{{ 'Indiquez l’email de votre compte. Un code de vérification vous y sera envoyé.' | t }}</p>
+          <div class="auth__marque">
+            <img class="auth__logo" src="assets/logo-gida-jari.jpeg" width="56" height="56" alt="Logo Gida Jari" />
+            <div class="auth__marque-texte">
+              <strong>Gida Jari</strong>
+              <span>Gestion intelligente, avenir assuré</span>
+            </div>
+          </div>
 
-            <form [formGroup]="oubliForm" (ngSubmit)="envoyerCodeReinitialisation()">
-              <label for="email-oubli">{{ 'Adresse email' | t }}</label>
-              <input id="email-oubli" class="auth__input auth__input--simple" formControlName="email" type="email" inputmode="email" autocomplete="email" />
-
-              <button type="submit" class="auth__bouton" [disabled]="oubliForm.invalid || envoi">
-                <span>{{ 'Recevoir le code' | t }}</span>
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-              </button>
-              <button type="button" class="auth__bouton auth__bouton--secondaire" (click)="retourConnexion()">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
-                <span>{{ 'Retour à la connexion' | t }}</span>
-              </button>
-            </form>
-          </ng-container>
-
-          <!-- Mot de passe oublie : code et nouveau mot de passe -->
-          <ng-container *ngIf="etape === 'reinitialisation'">
-            <h1>{{ 'Nouveau mot de passe' | t }}</h1>
-            <p class="auth__sous-titre">{{ 'Si un compte existe avec cet email, le code y a été envoyé. Saisissez-le avec votre nouveau mot de passe.' | t }}</p>
-
-            <form [formGroup]="reinitForm" (ngSubmit)="reinitialiserMotDePasse()">
-              <label for="code-reinit">{{ 'Code reçu par email' | t }}</label>
-              <div class="champ champ--code">
-                <input id="code-reinit" class="auth__input auth__input--code" formControlName="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" />
-              </div>
-
-              <label for="nouveau-mdp">{{ 'Nouveau mot de passe (8 caractères minimum)' | t }}</label>
-              <input id="nouveau-mdp" class="auth__input auth__input--simple" formControlName="newPassword" type="password" autocomplete="new-password" />
-
-              <label for="confirm-reinit">{{ 'Confirmer le nouveau mot de passe' | t }}</label>
-              <input id="confirm-reinit" class="auth__input auth__input--simple" formControlName="confirmPassword" type="password" autocomplete="new-password" />
-              <p class="auth__erreur" *ngIf="reinitForm.value.confirmPassword && !motsDePasseReinitIdentiques()">{{ 'Les mots de passe ne correspondent pas.' | t }}</p>
-
-              <button type="submit" class="auth__bouton" [disabled]="reinitForm.invalid || !motsDePasseReinitIdentiques() || envoi">
-                <span>{{ 'Enregistrer le mot de passe' | t }}</span>
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-              </button>
-              <button type="button" class="auth__bouton auth__bouton--secondaire" (click)="retourConnexion()">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
-                <span>{{ 'Retour à la connexion' | t }}</span>
-              </button>
-            </form>
-          </ng-container>
-
-          <!-- Etape 1 : numero (et email a la premiere connexion) -->
-          <ng-container *ngIf="etape === 'telephone'">
-            <h1>{{ 'Créer mon compte' | t }}</h1>
-            <p class="auth__sous-titre" *ngIf="!emailRequis">{{ 'Première connexion : indiquez votre numéro et votre email. Un code vous sera envoyé par email, une seule fois.' | t }}</p>
-            <p class="auth__sous-titre" *ngIf="emailRequis">{{ 'Première connexion avec ce numéro : indiquez votre email, le code y sera envoyé.' | t }}</p>
-
-            <form [formGroup]="phoneForm" (ngSubmit)="demanderOtp()">
-              <label for="phone">{{ 'Numéro de téléphone' | t }}</label>
-              <div class="champ">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-                <input id="phone" class="auth__input" formControlName="phone" type="tel" inputmode="tel" placeholder="90 00 00 00" autocomplete="tel" />
-              </div>
-
-              <ng-container *ngIf="emailRequis">
-                <label for="email">{{ 'Adresse email' | t }}</label>
-                <div class="champ">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 5L2 7"/></svg>
-                  <input id="email" class="auth__input" formControlName="email" type="email" inputmode="email" placeholder="nom@exemple.com" autocomplete="email" />
-                </div>
-              </ng-container>
-
-              <button type="submit" class="auth__bouton" [disabled]="phoneForm.invalid || envoi">
-                <span>{{ 'Recevoir le code par email' | t }}</span>
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-              </button>
-            </form>
-            <p class="auth__lien">
-              {{ 'Vous avez déjà un compte ?' | t }}
-              <a role="button" tabindex="0" (keydown.enter)="retourConnexion()" (click)="retourConnexion()">{{ 'Se connecter' | t }}</a>
-            </p>
-          </ng-container>
-
-          <!-- Etape 2 : code recu par email -->
-          <ng-container *ngIf="etape === 'code'">
-            <h1>{{ 'Code de vérification' | t }}</h1>
-            <p class="auth__sous-titre">{{ 'Code envoyé à' | t }} <strong>{{ emailMasque }}</strong></p>
-
-            <form [formGroup]="codeForm" (ngSubmit)="verifierOtp()">
-              <label for="code">{{ 'Code reçu par email' | t }}</label>
-              <div class="champ champ--code">
-                <input id="code" class="auth__input auth__input--code" formControlName="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" />
-              </div>
-
-              <button type="submit" class="auth__bouton" [disabled]="codeForm.invalid || envoi">
-                <span>{{ 'Vérifier le code' | t }}</span>
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-              </button>
-              <button type="button" class="auth__bouton auth__bouton--secondaire" (click)="retourConnexion()">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
-                <span>{{ 'Retour à la connexion' | t }}</span>
-              </button>
-            </form>
-          </ng-container>
-
-          <!-- Connexion : numero + mot de passe (sans code) -->
+          <!-- 1. Connexion -->
           <ng-container *ngIf="etape === 'identifiants'">
-            <h1>{{ 'Connexion' | t }}</h1>
-            <p class="auth__sous-titre">{{ 'Connectez-vous avec votre numéro et votre mot de passe.' | t }}</p>
+            <p class="auth__sous-titre">Connectez-vous à votre compte</p>
+
             <div class="auth__info" *ngIf="messageInfo">{{ messageInfo | t }}</div>
 
             <form [formGroup]="connexionForm" (ngSubmit)="connecter()">
-              <label for="phone-connexion">{{ 'Numéro de téléphone' | t }}</label>
               <div class="champ">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-                <input id="phone-connexion" class="auth__input" formControlName="phone" type="tel" inputmode="tel" placeholder="90 00 00 00" autocomplete="username" />
+                <svg class="champ__icone" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+                <input id="identifiant" class="champ__input" formControlName="identifiant" type="text"
+                       [placeholder]="'Votre identifiant ou email' | t" autocomplete="username" />
               </div>
 
-              <label for="password">{{ 'Mot de passe' | t }}</label>
-              <input id="password" class="auth__input auth__input--simple" formControlName="password" type="password" autocomplete="current-password" />
+              <div class="champ">
+                <svg class="champ__icone" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                <input id="password" class="champ__input" formControlName="password"
+                       [type]="montrerMotDePasse ? 'text' : 'password'"
+                       [placeholder]="'Votre mot de passe' | t" autocomplete="current-password" />
+                <button type="button" class="champ__oeil" (click)="montrerMotDePasse = !montrerMotDePasse"
+                        [attr.aria-label]="(montrerMotDePasse ? 'Masquer' : 'Afficher') + ' le mot de passe'">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path *ngIf="montrerMotDePasse" d="M3 3l18 18"/></svg>
+                </button>
+              </div>
 
-              <p class="auth__lien auth__lien--gauche"><a role="button" tabindex="0" (keydown.enter)="ouvrirMotDePasseOublie()" (click)="ouvrirMotDePasseOublie()">{{ 'Mot de passe oublié ?' | t }}</a></p>
+              <div class="auth__options">
+                <label class="auth__souvenir">
+                  <input type="checkbox" formControlName="souvenir" />
+                  <span>Se souvenir de moi</span>
+                </label>
+                <a role="button" tabindex="0" class="auth__lien-fort"
+                   (keydown.enter)="ouvrirMotDePasseOublie()" (click)="ouvrirMotDePasseOublie()">Mot de passe oublié ?</a>
+              </div>
 
               <button type="submit" class="auth__bouton" [disabled]="connexionForm.invalid || envoi">
-                <span>{{ 'Se connecter' | t }}</span>
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                <span>Se connecter</span>
               </button>
             </form>
 
-            <p class="auth__lien">
-              {{ 'Première connexion ?' | t }}
-              <a role="button" tabindex="0" (keydown.enter)="creerCompte()" (click)="creerCompte()">{{ 'Créer mon compte' | t }}</a>
+            <p class="auth__pied">
+              Vous n’avez pas de compte ?
+              <a role="button" tabindex="0" class="auth__lien-fort"
+                 (keydown.enter)="creerCompte()" (click)="creerCompte()">Créer un compte</a>
             </p>
           </ng-container>
 
-          <!-- Etape 4 : nouveau compte -->
+          <!-- 2. Créer un compte : numéro et email -->
+          <ng-container *ngIf="etape === 'telephone'">
+            <h1>Créer un compte</h1>
+            <p class="auth__sous-titre" *ngIf="!emailRequis">
+              Indiquez votre numéro et votre email. Un code vous sera envoyé par email, une seule fois.
+            </p>
+            <p class="auth__sous-titre" *ngIf="emailRequis">
+              Première connexion avec ce numéro : indiquez votre email, le code y sera envoyé.
+            </p>
+
+            <form [formGroup]="phoneForm" (ngSubmit)="demanderOtp()">
+              <div class="champ">
+                <svg class="champ__icone" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                <input id="phone" class="champ__input" formControlName="phone" type="tel" inputmode="tel"
+                       [placeholder]="'Numéro de téléphone' | t" autocomplete="tel" />
+              </div>
+
+              <div class="champ" *ngIf="emailRequis">
+                <svg class="champ__icone" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                <input id="email" class="champ__input" formControlName="email" type="email" inputmode="email"
+                       [placeholder]="'Adresse email' | t" autocomplete="email" />
+              </div>
+
+              <button type="submit" class="auth__bouton" [disabled]="phoneForm.invalid || envoi">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                <span>Recevoir le code par email</span>
+              </button>
+            </form>
+
+            <p class="auth__pied">
+              Vous avez déjà un compte ?
+              <a role="button" tabindex="0" class="auth__lien-fort"
+                 (keydown.enter)="retourConnexion()" (click)="retourConnexion()">Se connecter</a>
+            </p>
+          </ng-container>
+
+          <!-- 3. Code reçu par email -->
+          <ng-container *ngIf="etape === 'code'">
+            <h1>Vérification du compte</h1>
+            <p class="auth__sous-titre">Saisissez le code envoyé à <strong>{{ emailMasque }}</strong>.</p>
+
+            <form [formGroup]="codeForm" (ngSubmit)="verifierOtp()">
+              <div class="champ champ--code">
+                <input id="code" class="champ__input champ__input--code" formControlName="code" inputmode="numeric"
+                       maxlength="6" autocomplete="one-time-code" placeholder="000000" />
+              </div>
+
+              <button type="submit" class="auth__bouton" [disabled]="codeForm.invalid || envoi">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                <span>Vérifier le code</span>
+              </button>
+            </form>
+
+            <p class="auth__pied">
+              <a role="button" tabindex="0" class="auth__lien-fort"
+                 (keydown.enter)="changerNumero()" (click)="changerNumero()">Changer de numéro</a>
+              ·
+              <a role="button" tabindex="0" class="auth__lien-fort"
+                 (keydown.enter)="retourConnexion()" (click)="retourConnexion()">Retour à la connexion</a>
+            </p>
+          </ng-container>
+
+          <!-- 4. Inscription : profil et informations -->
           <ng-container *ngIf="etape === 'inscription'">
-            <h1>{{ 'Créer mon compte' | t }}</h1>
-            <p class="auth__sous-titre">{{ 'Numéro vérifié. Choisissez votre profil et renseignez vos informations.' | t }}</p>
+            <h1>Créer mon compte</h1>
+            <p class="auth__sous-titre">Numéro vérifié. Choisissez votre profil et renseignez vos informations.</p>
 
             <form [formGroup]="inscriptionForm" (ngSubmit)="inscrire()">
-              <label>{{ 'Profil' | t }}</label>
+              <p class="auth__etiquette">Votre profil</p>
               <div class="choix-profils" role="radiogroup">
                 <label *ngFor="let p of profils" class="choix" [class.choisi]="inscriptionForm.value.profileType === p.code">
                   <input type="radio" formControlName="profileType" [value]="p.code" />
-                  <span class="choix__texte">{{ p.code | libelle }}</span>
-                  <ng-container *ngIf="inscriptionForm.value.profileType === p.code"><svg class="choix__coche" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></ng-container>
+                  <span>{{ p.code | libelle }}</span>
                 </label>
               </div>
 
-              <div class="grille-inscription">
-                <div>
-                  <label for="nom">{{ 'Nom' | t }}</label>
-                  <input id="nom" class="auth__input auth__input--simple" formControlName="nom" autocomplete="family-name" />
+              <div class="grille-deux">
+                <div class="champ">
+                  <input id="nom" class="champ__input" formControlName="nom" [placeholder]="'Nom' | t" autocomplete="family-name" />
                 </div>
-                <div>
-                  <label for="prenom">{{ 'Prénom' | t }}</label>
-                  <input id="prenom" class="auth__input auth__input--simple" formControlName="prenom" autocomplete="given-name" />
+                <div class="champ">
+                  <input id="prenom" class="champ__input" formControlName="prenom" [placeholder]="'Prénom' | t" autocomplete="given-name" />
                 </div>
               </div>
 
-              <label for="adresse">{{ 'Adresse' | t }}</label>
-              <input id="adresse" class="auth__input auth__input--simple" formControlName="adresse" autocomplete="street-address" />
+              <div class="champ">
+                <input id="adresse" class="champ__input" formControlName="adresse" [placeholder]="'Adresse' | t" autocomplete="street-address" />
+              </div>
 
-              <label for="password-inscription">{{ 'Mot de passe (8 caractères minimum)' | t }}</label>
-              <input id="password-inscription" class="auth__input auth__input--simple" formControlName="password" type="password" autocomplete="new-password" />
+              <div class="champ">
+                <input id="password-inscription" class="champ__input" formControlName="password" type="password"
+                       [placeholder]="'Mot de passe (8 caractères minimum)' | t" autocomplete="new-password" />
+              </div>
 
-              <label for="confirm-password">{{ 'Confirmer le mot de passe' | t }}</label>
-              <input id="confirm-password" class="auth__input auth__input--simple" formControlName="confirmPassword" type="password" autocomplete="new-password" />
-              <p class="auth__erreur" *ngIf="inscriptionForm.value.confirmPassword && !motsDePasseIdentiques()">{{ 'Les mots de passe ne correspondent pas.' | t }}</p>
+              <div class="champ">
+                <input id="confirm-password" class="champ__input" formControlName="confirmPassword" type="password"
+                       [placeholder]="'Confirmer le mot de passe' | t" autocomplete="new-password" />
+              </div>
+              <p class="auth__erreur" *ngIf="inscriptionForm.value.confirmPassword && !motsDePasseIdentiques()">
+                Les mots de passe ne correspondent pas.
+              </p>
 
               <button type="submit" class="auth__bouton" [disabled]="inscriptionForm.invalid || !motsDePasseIdentiques() || envoi">
-                <span>{{ 'Créer mon compte' | t }}</span>
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-              </button>
-              <button type="button" class="auth__bouton auth__bouton--secondaire" (click)="retourConnexion()">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
-                <span>{{ 'Retour à la connexion' | t }}</span>
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                <span>Créer mon compte</span>
               </button>
             </form>
+
+            <p class="auth__pied">
+              <a role="button" tabindex="0" class="auth__lien-fort"
+                 (keydown.enter)="retourConnexion()" (click)="retourConnexion()">Retour à la connexion</a>
+            </p>
+          </ng-container>
+
+          <!-- 5. Mot de passe oublié : email -->
+          <ng-container *ngIf="etape === 'oubli'">
+            <h1>Mot de passe oublié</h1>
+            <p class="auth__sous-titre">Indiquez l’email de votre compte. Un code de vérification vous y sera envoyé.</p>
+
+            <form [formGroup]="oubliForm" (ngSubmit)="envoyerCodeReinitialisation()">
+              <div class="champ">
+                <svg class="champ__icone" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                <input id="email-oubli" class="champ__input" formControlName="email" type="email" inputmode="email"
+                       [placeholder]="'Votre email' | t" autocomplete="email" />
+              </div>
+
+              <button type="submit" class="auth__bouton" [disabled]="oubliForm.invalid || envoi">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                <span>Recevoir le code</span>
+              </button>
+            </form>
+
+            <p class="auth__pied">
+              <a role="button" tabindex="0" class="auth__lien-fort"
+                 (keydown.enter)="retourConnexion()" (click)="retourConnexion()">Retour à la connexion</a>
+            </p>
+          </ng-container>
+
+          <!-- 6. Mot de passe oublié : code et nouveau mot de passe -->
+          <ng-container *ngIf="etape === 'reinitialisation'">
+            <h1>Nouveau mot de passe</h1>
+            <p class="auth__sous-titre">
+              Si un compte existe avec cet email, le code y a été envoyé. Saisissez-le avec votre nouveau mot de passe.
+            </p>
+
+            <form [formGroup]="reinitForm" (ngSubmit)="reinitialiserMotDePasse()">
+              <div class="champ champ--code">
+                <input id="code-reinit" class="champ__input champ__input--code" formControlName="code" inputmode="numeric"
+                       maxlength="6" autocomplete="one-time-code" placeholder="000000" />
+              </div>
+
+              <div class="champ">
+                <input id="nouveau-mdp" class="champ__input" formControlName="newPassword" type="password"
+                       [placeholder]="'Nouveau mot de passe (8 caractères minimum)' | t" autocomplete="new-password" />
+              </div>
+
+              <div class="champ">
+                <input id="confirm-reinit" class="champ__input" formControlName="confirmPassword" type="password"
+                       [placeholder]="'Confirmer le nouveau mot de passe' | t" autocomplete="new-password" />
+              </div>
+              <p class="auth__erreur" *ngIf="reinitForm.value.confirmPassword && !motsDePasseReinitIdentiques()">
+                Les mots de passe ne correspondent pas.
+              </p>
+
+              <button type="submit" class="auth__bouton" [disabled]="reinitForm.invalid || !motsDePasseReinitIdentiques() || envoi">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                <span>Enregistrer le mot de passe</span>
+              </button>
+            </form>
+
+            <p class="auth__pied">
+              <a role="button" tabindex="0" class="auth__lien-fort"
+                 (keydown.enter)="retourConnexion()" (click)="retourConnexion()">Retour à la connexion</a>
+            </p>
           </ng-container>
 
         </div>
@@ -251,288 +265,208 @@ import { ProfileType } from '../../../shared/models/user.model';
     </section>
   `,
   styles: [`
-    :host { display: block; }
+    :host {
+      display: block;
+      --auth-bleu: var(--gj-blue, #1A3C6E);
+      --auth-bleu-fonce: var(--gj-blue-dark, #12294D);
+      --auth-navy: var(--gj-blue-dark, #12294D);
+      --auth-gris: var(--gj-text-muted, #6B7280);
+      --auth-bord: var(--gj-border, #E2E8F0);
+      --auth-fond: var(--gj-bg, #F4F6F9);
+    }
 
     .auth {
       min-height: calc(100vh - 150px);
       display: grid;
       place-items: center;
+      padding: 24px 12px;
+      background: var(--auth-fond);
     }
 
-    .auth__coque {
+    .auth__carte {
       width: 100%;
-      max-width: 960px;
+      max-width: 1020px;
       display: grid;
-      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       background: #fff;
-      border: 1px solid var(--gj-border);
-      border-radius: 20px;
-      box-shadow: 0 24px 60px rgba(18, 41, 77, 0.12);
+      border-radius: 22px;
+      box-shadow: 0 24px 60px rgba(18, 41, 77, 0.14);
       overflow: hidden;
     }
 
-    /* Panneau de marque (gauche) */
-    .auth__panneau {
-      background: linear-gradient(150deg, var(--gj-blue) 0%, var(--gj-blue-dark) 100%);
+    /* Visuel gauche : photo, vague bleue, signature */
+    .auth__visuel {
+      position: relative;
+      min-height: 520px;
+      background:
+        linear-gradient(160deg, rgba(26, 60, 110, 0.10) 0%, rgba(18, 41, 77, 0.85) 100%),
+        url('/assets/auth-batiment.jpg') center / cover no-repeat,
+        linear-gradient(160deg, #dfe6f0 0%, #9fb0c8 100%);
+      clip-path: polygon(0 0, 88% 0, 100% 14%, 96% 100%, 0 100%);
+    }
+    .auth__visuel::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 46%;
+      background: var(--auth-bleu);
+      clip-path: ellipse(120% 100% at 0% 100%);
+      opacity: 0.95;
+    }
+    .auth__signature {
+      position: absolute;
+      left: 36px;
+      bottom: 36px;
+      z-index: 1;
       color: #fff;
-      padding: 44px 40px;
       display: flex;
       flex-direction: column;
-      justify-content: center;
-      gap: 36px;
+      gap: 6px;
     }
-    .auth__logo {
-      width: 56px;
-      height: 56px;
-      border-radius: 16px;
-      background: rgba(255, 255, 255, 0.12);
-      display: grid;
-      place-items: center;
-      color: var(--gj-gold);
+    .auth__signature-titre {
+      font-family: 'Segoe Script', 'Brush Script MT', cursive;
+      font-size: 32px;
+      line-height: 1;
     }
-    .auth__marque { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-    .auth__logo-img {
-      width: 128px;
-      height: auto;
-      border-radius: 20px;
-      background: #fff;
-      padding: 10px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
-      margin-bottom: 14px;
-    }
-    .auth__panneau h2 {
-      color: #fff;
-      font-size: 28px;
-      margin: 0 0 4px;
-    }
-    .auth__panneau p {
-      color: rgba(255, 255, 255, 0.78);
-      margin: 0;
-      font-size: 15px;
-    }
-    .auth__atouts {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
-    }
-    .auth__atouts li {
-      display: flex;
-      flex-wrap: nowrap;
-      justify-content: flex-start;
-      align-items: flex-start;
-      gap: 14px;
-      margin: 0;
-      padding: 0;
-      background: none;
-      border: 0;
-      box-shadow: none;
-      color: rgba(255, 255, 255, 0.92);
-      font-size: 14px;
-      line-height: 1.45;
-    }
-    .auth__atouts strong { color: #fff; font-weight: 700; }
-    .auth__atouts li > span:last-child { flex: 1; min-width: 0; }
-    .auth__atout-icone {
-      flex: none;
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.14);
-      color: var(--gj-gold);
-      display: grid;
-      place-items: center;
+    .auth__signature-texte {
+      font-family: 'Segoe Script', 'Brush Script MT', cursive;
+      font-size: 17px;
+      line-height: 1.25;
+      opacity: 0.95;
     }
 
-    /* Zone de formulaire (droite) */
+    /* Formulaire droit */
     .auth__formulaire {
-      padding: 44px 40px;
+      padding: 44px 48px;
       display: flex;
       flex-direction: column;
       justify-content: center;
       min-width: 0;
     }
-    .auth__formulaire h1 {
-      font-size: 26px;
-      margin: 0 0 6px;
-    }
-    .auth__sous-titre {
-      color: var(--gj-text-muted);
-      font-size: 14px;
-      margin: 0 0 24px;
-    }
-    .auth__sous-titre strong { color: var(--gj-text); }
 
-    /* Le formulaire perd le style "carte" global : la carte est deja le conteneur */
-    .auth form {
-      background: none;
-      border: 0;
-      box-shadow: none;
-      padding: 0;
-      margin: 0;
-      max-width: none;
-    }
+    .auth__marque { display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 26px; }
+    .auth__logo { flex: none; width: 56px; height: 56px; border-radius: 14px; object-fit: contain; background: #fff; }
+    .auth__marque-texte { display: flex; flex-direction: column; }
+    .auth__marque-texte strong { font-size: 24px; color: var(--auth-navy); line-height: 1.1; }
+    .auth__marque-texte span { font-size: 13px; color: var(--auth-gris); }
 
-    .auth label {
-      display: block;
-      margin: 16px 0 8px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--gj-text);
-      text-transform: none;
-      letter-spacing: 0;
-    }
-    .auth label:first-of-type { margin-top: 0; }
+    h1 { margin: 0; font-size: 32px; font-weight: 800; color: var(--auth-navy); letter-spacing: -0.02em; }
+    .auth__sous-titre { margin: 6px 0 22px; color: var(--auth-gris); font-size: 15px; }
+    .auth__sous-titre strong { color: var(--auth-navy); }
+    .auth__etiquette { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--auth-navy); }
 
-    .champ {
-      position: relative;
-    }
-    .champ > svg {
-      position: absolute;
-      left: 14px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: var(--gj-text-muted);
-      pointer-events: none;
-    }
-    .auth__input {
-      height: 52px;
-      padding: 0 14px 0 44px;
-      font-size: 16px;
-      border-radius: 12px;
-      border: 1px solid var(--gj-border);
-    }
-    .auth__input:focus {
-      border-color: var(--gj-blue);
-      box-shadow: 0 0 0 4px rgba(26, 60, 110, 0.12);
-    }
-    .champ--code > .auth__input { padding-left: 14px; }
-    .auth__aide { margin: 12px 0 0; font-size: 13px; color: var(--gj-text-muted); }
-    .auth__input--code {
-      text-align: center;
-      font-size: 24px;
-      font-weight: 700;
-      letter-spacing: 0.5em;
-      height: 60px;
-      font-variant-numeric: tabular-nums;
-    }
+    form { margin: 0; }
 
-    .auth__input--simple { padding-left: 14px; }
-    .auth__info { background: #eef4ff; color: var(--gj-blue); border: 1px solid #cfdcf3; border-radius: 12px; padding: 10px 12px; font-size: 13px; margin: 0 0 16px; }
-    .auth__lien { margin: 18px 0 0; font-size: 14px; color: var(--gj-text-muted); text-align: center; }
-    .auth__lien a { color: var(--gj-blue); font-weight: 600; cursor: pointer; }
-    .auth__lien--gauche { text-align: left; margin-top: 10px; }
-    .auth__erreur { color: var(--gj-red); font-size: 13px; margin: 8px 0 0; }
-    .grille-inscription { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
-    @media (max-width: 480px) { .grille-inscription { grid-template-columns: 1fr; } }
-    .choix-profils { margin-bottom: 18px; }
-    .grille-inscription label { margin-top: 0; }
-    /* Boutons */
-    .auth .auth__bouton {
-      width: 100%;
-      height: 52px;
-      margin: 14px 0 0;
-      font-size: 15px;
-      border-radius: 12px;
-      gap: 8px;
+    /* Champs */
+    .champ { position: relative; margin-bottom: 14px; }
+    .champ__icone {
+      position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+      color: var(--auth-gris); pointer-events: none;
     }
-    .auth .auth__bouton + .auth__bouton { margin-top: 10px; margin-left: 0; }
-    .auth__bouton--secondaire {
-      background: #fff;
-      color: var(--gj-blue);
-      border: 1px solid var(--gj-border);
+    .champ__input {
+      width: 100%; height: 52px; box-sizing: border-box;
+      padding: 0 16px 0 46px; border-radius: 14px;
+      border: 1px solid var(--auth-bord); background: #fff;
+      font: inherit; font-size: 15px; color: var(--auth-navy);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
-    .auth__bouton--secondaire:hover {
-      background: #f3f6fb;
+    .champ__input::placeholder { color: #8a9ab2; }
+    .champ__input:focus { outline: none; border-color: var(--auth-bleu); box-shadow: 0 0 0 4px rgba(26, 60, 110, 0.12); }
+    .champ__oeil {
+      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+      border: 0; background: transparent; color: var(--auth-gris); cursor: pointer; padding: 6px;
     }
+    .champ--code .champ__input { padding-left: 16px; }
+    .champ__input--code { text-align: center; font-size: 24px; font-weight: 700; letter-spacing: 0.5em; }
 
-    /* Choix du profil (premiere connexion) */
-    .choix-profils {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+    .grille-deux { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+
+    /* Options */
+    .auth__options {
+      display: flex; align-items: center; justify-content: space-between;
+      margin: 2px 0 18px; font-size: 14px;
     }
-    .choix-profils .choix {
-      position: relative;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin: 0;
-      padding: 11px 12px;
-      border: 1px solid var(--gj-border);
-      border-radius: 12px;
-      background: #fff;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--gj-text);
-      cursor: pointer;
-      transition: border-color 0.15s ease, background-color 0.15s ease;
+    .auth__souvenir { display: inline-flex; align-items: center; gap: 8px; color: var(--auth-gris); cursor: pointer; }
+    .auth__souvenir input { width: 16px; height: 16px; accent-color: var(--auth-bleu); }
+    .auth__lien-fort {
+      color: var(--auth-bleu); font-weight: 600; text-decoration: none; cursor: pointer;
     }
-    .choix-profils .choix:hover { border-color: #c5d0e0; }
-    .choix-profils .choix.choisi {
-      border-color: var(--gj-blue);
-      background: #eef2f8;
-      font-weight: 600;
+    .auth__lien-fort:hover { text-decoration: underline; }
+
+    /* Bouton principal */
+    .auth__bouton {
+      width: 100%; height: 52px; border: 0; border-radius: 14px;
+      background: var(--auth-bleu); color: #fff;
+      font: inherit; font-size: 16px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      cursor: pointer; box-shadow: 0 10px 22px rgba(26, 60, 110, 0.25);
+      transition: background-color 0.15s ease, transform 0.05s ease;
     }
-    .choix-profils input[type="radio"] {
-      position: absolute;
-      opacity: 0;
-      width: 1px;
-      height: 1px;
-      margin: 0;
+    .auth__bouton:hover:not(:disabled) { background: var(--auth-bleu-fonce); }
+    .auth__bouton:active:not(:disabled) { transform: translateY(1px); }
+    .auth__bouton:disabled { background: #9fb0c8; box-shadow: none; cursor: not-allowed; }
+
+    .auth__pied { margin: 20px 0 0; text-align: center; color: var(--auth-gris); font-size: 14px; }
+
+    .auth__info {
+      background: #eef2f8; color: var(--auth-bleu); border: 1px solid #c9d6e8;
+      border-radius: 12px; padding: 10px 12px; font-size: 13px; margin: 0 0 16px;
     }
-    .choix__texte { flex: 1; min-width: 0; }
-    .choix__coche { flex: none; color: var(--gj-blue); }
+    .auth__erreur { color: #c62828; font-size: 13px; margin: -6px 0 12px; }
+
+    /* Profils (inscription) */
+    .choix-profils { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 18px; }
+    .choix {
+      position: relative; display: flex; align-items: center;
+      padding: 12px 14px; border: 1px solid var(--auth-bord); border-radius: 12px;
+      background: #fff; font-size: 13px; font-weight: 600; color: var(--auth-navy); cursor: pointer;
+    }
+    .choix:hover { border-color: #b8cbe8; }
+    .choix.choisi { border-color: var(--auth-bleu); background: #eef2f8; }
+    .choix input[type="radio"] { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
 
     /* Tablette et mobile */
-    @media (max-width: 820px) {
-      .auth { min-height: auto; place-items: start center; }
-      .auth__coque { grid-template-columns: 1fr; border-radius: 16px; }
-      .auth__panneau { padding: 24px; gap: 18px; }
-      .auth__atouts { display: none; }
-      .auth__formulaire { padding: 28px 24px; }
+    @media (max-width: 860px) {
+      .auth__carte { grid-template-columns: minmax(0, 1fr); }
+      .auth__visuel { display: none; }
+      .auth__formulaire { padding: 32px 26px; }
     }
-
     @media (max-width: 480px) {
-      .auth__panneau { padding: 20px; flex-direction: row; align-items: center; }
-      .auth__logo-img { width: 64px; padding: 6px; border-radius: 14px; margin-bottom: 0; }
-      .auth__panneau h2 { font-size: 22px; }
-      .auth__formulaire { padding: 24px 18px; }
-      .auth__formulaire h1 { font-size: 22px; }
-      .choix-profils { grid-template-columns: 1fr; }
-      .auth__input--code { font-size: 20px; letter-spacing: 0.35em; }
+      .auth__formulaire { padding: 26px 18px; }
+      h1 { font-size: 26px; }
+      .choix-profils, .grille-deux { grid-template-columns: 1fr; }
     }
   `]
 })
 export class LoginComponent implements OnInit {
   etape: 'identifiants' | 'telephone' | 'code' | 'inscription' | 'oubli' | 'reinitialisation' = 'identifiants';
-  /** Numero de la reinitialisation (renvoye par le serveur). */
+  /** Numéro de la réinitialisation (renvoyé par le serveur). */
   phoneReinit = '';
-  /** Message d'information affiche sur la page de connexion. */
+  /** Message d'information affiché sur la page de connexion. */
   messageInfo = '';
   phoneNormalise = '';
-  /** Le serveur attend l'email du compte (premiere connexion) avant d'envoyer le code. */
+  /** Le serveur attend l'email du compte (première connexion) avant d'envoyer le code. */
   emailRequis = false;
   emailMasque = '';
   envoi = false;
+  montrerMotDePasse = false;
 
   profils: { code: ProfileType }[] = [
     { code: 'CLIENT_PARTICULIER' }, { code: 'ARTISAN' }, { code: 'ENTREPRISE_BTP' },
     { code: 'INGENIEUR_ARCHITECTE' }, { code: 'FOURNISSEUR_MATERIAUX' }, { code: 'ONG_INSTITUTION' }
   ];
 
+  connexionForm = this.fb.nonNullable.group({
+    identifiant: ['', [Validators.required, Validators.minLength(5)]],
+    password: ['', Validators.required],
+    souvenir: [false]
+  });
   phoneForm = this.fb.nonNullable.group({
     phone: ['', [Validators.required, Validators.minLength(8)]],
     email: ['', [Validators.email, Validators.maxLength(160)]]
   });
   codeForm = this.fb.nonNullable.group({
     code: ['', [Validators.required, Validators.pattern(/^\d{4,8}$/)]]
-  });
-  connexionForm = this.fb.nonNullable.group({
-    phone: ['', [Validators.required, Validators.minLength(8)]],
-    password: ['', Validators.required]
   });
   inscriptionForm = this.fb.nonNullable.group({
     profileType: ['CLIENT_PARTICULIER' as ProfileType, Validators.required],
@@ -542,7 +476,6 @@ export class LoginComponent implements OnInit {
     password: ['', [Validators.required, Validators.minLength(8)]],
     confirmPassword: ['', Validators.required]
   });
-
   oubliForm = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email, Validators.maxLength(160)]]
   });
@@ -557,17 +490,41 @@ export class LoginComponent implements OnInit {
   ngOnInit(): void {
     if (this.authService.estConnecte()) {
       this.router.navigate([this.authService.accueil()]);
+      return;
+    }
+    const memorise = localStorage.getItem(CLE_IDENTIFIANT);
+    if (memorise) {
+      this.connexionForm.patchValue({ identifiant: memorise, souvenir: true });
     }
   }
 
-  /** Ecran « Mot de passe oublie » : saisie de l'email. */
+  /** Connexion : identifiant (email ou téléphone) + mot de passe. */
+  connecter(): void {
+    const { identifiant, password, souvenir } = this.connexionForm.getRawValue();
+    this.envoi = true;
+    this.messageInfo = '';
+    this.authService.connecter(identifiant.trim(), password).subscribe({
+      next: () => {
+        this.envoi = false;
+        if (souvenir) {
+          localStorage.setItem(CLE_IDENTIFIANT, identifiant.trim());
+        } else {
+          localStorage.removeItem(CLE_IDENTIFIANT);
+        }
+        this.router.navigate([this.authService.accueil()]);
+      },
+      error: () => (this.envoi = false)
+    });
+  }
+
+  /** Écran « Mot de passe oublié » : saisie de l'email. */
   ouvrirMotDePasseOublie(): void {
     this.messageInfo = '';
     this.oubliForm.reset();
     this.etape = 'oubli';
   }
 
-  /** Envoi du code de reinitialisation (reponse neutre : on passe toujours a l'etape du code). */
+  /** Envoi du code de réinitialisation (réponse neutre : on passe toujours à l'étape du code). */
   envoyerCodeReinitialisation(): void {
     const { email } = this.oubliForm.getRawValue();
     this.envoi = true;
@@ -587,7 +544,7 @@ export class LoginComponent implements OnInit {
     return newPassword === confirmPassword;
   }
 
-  /** Definit le nouveau mot de passe, puis retour a la connexion avec le numero prerempli. */
+  /** Définit le nouveau mot de passe, puis retour à la connexion avec l'identifiant prérempli. */
   reinitialiserMotDePasse(): void {
     const { code, newPassword, confirmPassword } = this.reinitForm.getRawValue();
     this.envoi = true;
@@ -596,7 +553,7 @@ export class LoginComponent implements OnInit {
       .subscribe({
         next: () => {
           this.envoi = false;
-          this.connexionForm.patchValue({ phone: this.phoneReinit, password: '' });
+          this.connexionForm.patchValue({ identifiant: this.phoneReinit, password: '' });
           this.messageInfo = 'Mot de passe réinitialisé. Connectez-vous avec votre nouveau mot de passe.';
           this.etape = 'identifiants';
         },
@@ -609,7 +566,7 @@ export class LoginComponent implements OnInit {
     return password === confirmPassword;
   }
 
-  /** Etape 1 : envoi du code. A la premiere connexion, le serveur demande d'abord l'email. */
+  /** Création de compte, étape 1 : envoi du code. À la première connexion, le serveur demande d'abord l'email. */
   demanderOtp(): void {
     const { phone, email } = this.phoneForm.getRawValue();
     this.envoi = true;
@@ -631,7 +588,7 @@ export class LoginComponent implements OnInit {
     });
   }
 
-  /** Etape 2 : verification du code. Compte existant -> mot de passe ; nouveau -> inscription. */
+  /** Création de compte, étape 2 : vérification du code. Compte existant → connexion ; nouveau → inscription. */
   verifierOtp(): void {
     const { code } = this.codeForm.getRawValue();
     this.envoi = true;
@@ -639,7 +596,7 @@ export class LoginComponent implements OnInit {
       next: res => {
         this.envoi = false;
         if (res.compteExistant) {
-          this.connexionForm.patchValue({ phone: this.phoneNormalise });
+          this.connexionForm.patchValue({ identifiant: this.phoneNormalise, password: '' });
           this.messageInfo = 'Ce numéro a déjà un compte : connectez-vous avec votre mot de passe.';
           this.etape = 'identifiants';
           return;
@@ -650,21 +607,7 @@ export class LoginComponent implements OnInit {
     });
   }
 
-  /** Connexion courante : numero + mot de passe, sans code (le code n'est utilise qu'a la creation). */
-  connecter(): void {
-    const { phone, password } = this.connexionForm.getRawValue();
-    this.envoi = true;
-    this.messageInfo = '';
-    this.authService.connecter(phone, password).subscribe({
-      next: () => {
-        this.envoi = false;
-        this.router.navigate([this.authService.accueil()]);
-      },
-      error: () => (this.envoi = false)
-    });
-  }
-
-  /** Etape 4 (nouveau compte) : creation du compte, puis declaration du profil. */
+  /** Création de compte, étape 3 : création du compte, puis déclaration du profil. */
   inscrire(): void {
     this.envoi = true;
     this.authService.inscrire(this.inscriptionForm.getRawValue()).subscribe({
@@ -676,13 +619,13 @@ export class LoginComponent implements OnInit {
     });
   }
 
-  /** Premiere connexion : saisie du numero et de l'email pour recevoir le code. */
+  /** Ouvre la création de compte (numéro et email). */
   creerCompte(): void {
     this.messageInfo = '';
     this.etape = 'telephone';
   }
 
-  /** Retour a la connexion par identifiants. */
+  /** Retour à la connexion par identifiant. */
   retourConnexion(): void {
     this.messageInfo = '';
     this.emailRequis = false;

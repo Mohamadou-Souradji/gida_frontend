@@ -13,9 +13,6 @@ import { AppelOffre } from '../../../shared/models/projet.model';
         <h2>{{ 'Appels d’offres' | t }}</h2>
         <p>{{ 'Publiez vos appels d’offres et suivez les candidatures reçues.' | t }}</p>
       </div>
-      <div class="page-entete__actions">
-        <a class="btn btn-secondaire" routerLink="/ong/profil"><gj-icone nom="user" [taille]="16"></gj-icone>{{ 'Mon profil' | t }}</a>
-      </div>
     </div>
 
     <form [formGroup]="form" (ngSubmit)="publier()" class="form-page">

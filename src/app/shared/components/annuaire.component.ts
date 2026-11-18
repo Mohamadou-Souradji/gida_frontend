@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ParcoursService } from '../../core/services/parcours.service';
 import { ToastService } from '../../core/services/toast.service';
 
@@ -164,19 +164,25 @@ export class AnnuaireComponent implements OnInit {
   demande: { produit: any; quantite: number | null; lieu: string; dateSouhaitee: string; message: string } | null = null;
   envoi = false;
 
-  constructor(private parcours: ParcoursService, private toast: ToastService, private router: Router) {}
+  constructor(private parcours: ParcoursService, private toast: ToastService, private router: Router,
+              private route: ActivatedRoute) {}
 
   ngOnInit(): void {
+    // Le menu lateral ouvre directement l'onglet voulu (?onglet=pros | materiaux).
+    this.route.queryParamMap.subscribe(p => {
+      const o = p.get('onglet');
+      if (o === 'pros' || o === 'materiaux') {
+        this.onglet = o;
+      }
+    });
     this.rechercherPros();
     this.rechercherMateriaux();
   }
 
   rechercherPros(): void {
-    this.parcours.prestataires(this.type || undefined).subscribe(r => {
+    this.parcours.prestataires(this.type || undefined, { metier: this.metier, zone: this.zone }).subscribe(r => {
       const page = r as { elements: any[] };
-      this.pros = page.elements
-        .filter(p => !this.metier || (p.metier ?? '').toLowerCase().includes(this.metier.toLowerCase()))
-        .filter(p => !this.zone || (p.zone ?? '').toLowerCase().includes(this.zone.toLowerCase()));
+      this.pros = page.elements;
       this.prosCharge = true;
     });
   }
@@ -186,9 +192,9 @@ export class AnnuaireComponent implements OnInit {
   }
 
   rechercherMateriaux(): void {
-    this.parcours.materiaux(this.q || undefined).subscribe(r => {
+    this.parcours.materiaux(this.q || undefined, this.zoneMat || undefined).subscribe(r => {
       const page = r as { elements: any[] };
-      this.produits = page.elements.filter(p => !this.zoneMat || (p.zonesLivraison ?? '').toLowerCase().includes(this.zoneMat.toLowerCase()));
+      this.produits = page.elements;
       this.matCharge = true;
     });
   }

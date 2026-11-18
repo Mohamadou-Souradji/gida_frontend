@@ -117,16 +117,24 @@ export class ParcoursService {
   }
 
   // --- Annuaire (AnnuaireController) ---
-  prestataires(type?: string): Observable<unknown> {
-    const q = type ? `?type=${encodeURIComponent(type)}` : '';
-    return this.http.get(`${this.api}/prestataires${q}`);
+  /** Filtres appliques par le serveur (RG-40) : type, metier, zone, verifie, disponible. */
+  prestataires(type?: string, filtres: { metier?: string; zone?: string; verifie?: boolean; disponible?: boolean } = {}): Observable<unknown> {
+    const p = new URLSearchParams({ taille: '50' });
+    if (type) { p.set('type', type); }
+    if (filtres.metier) { p.set('metier', filtres.metier); }
+    if (filtres.zone) { p.set('zone', filtres.zone); }
+    if (filtres.verifie) { p.set('verifie', 'true'); }
+    if (filtres.disponible) { p.set('disponible', 'true'); }
+    return this.http.get(`${this.api}/prestataires?${p.toString()}`);
   }
   prestataire(id: string): Observable<unknown> {
     return this.http.get(`${this.api}/prestataires/${id}`);
   }
-  materiaux(q?: string): Observable<unknown> {
-    const suffixe = q ? `?q=${encodeURIComponent(q)}` : '';
-    return this.http.get(`${this.api}/materiaux${suffixe}`);
+  materiaux(q?: string, zone?: string): Observable<unknown> {
+    const p = new URLSearchParams({ taille: '50' });
+    if (q) { p.set('q', q); }
+    if (zone) { p.set('zone', zone); }
+    return this.http.get(`${this.api}/materiaux?${p.toString()}`);
   }
   fournisseurMateriaux(id: string): Observable<unknown> {
     return this.http.get(`${this.api}/materiaux/fournisseurs/${id}`);

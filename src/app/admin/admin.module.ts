@@ -12,6 +12,13 @@ import { ProjetDetailAdminComponent } from './pages/projet-detail.component';
 import { ProjetsAdminComponent } from './pages/projets.component';
 import { TableauDeBordComponent } from './pages/tableau-de-bord.component';
 import { TransactionsAdminComponent } from './pages/transactions.component';
+import { DialogueComponent } from './composants/dialogue.component';
+import { UtilisateursAdminComponent } from './pages/utilisateurs.component';
+import { UtilisateurDetailAdminComponent } from './pages/utilisateur-detail.component';
+import { DevisAdminComponent } from './pages/devis.component';
+import { ChantiersAdminComponent } from './pages/chantiers.component';
+import { ReclamationsAdminComponent } from './pages/reclamations.component';
+import { AppelsOffresAdminComponent, AvisAdminComponent, ProduitsAdminComponent } from './pages/moderation.component';
 
 const routes: Routes = [
   {
@@ -19,6 +26,14 @@ const routes: Routes = [
     component: AdminShellComponent,
     children: [
       { path: '', component: TableauDeBordComponent, title: 'Administration - Gida Jari' },
+      { path: 'utilisateurs', component: UtilisateursAdminComponent, title: 'Utilisateurs - Gida Jari' },
+      { path: 'utilisateurs/:id', component: UtilisateurDetailAdminComponent },
+      { path: 'devis', component: DevisAdminComponent },
+      { path: 'chantiers', component: ChantiersAdminComponent },
+      { path: 'reclamations', component: ReclamationsAdminComponent },
+      { path: 'avis', component: AvisAdminComponent },
+      { path: 'produits', component: ProduitsAdminComponent },
+      { path: 'appels-offres', component: AppelsOffresAdminComponent },
       { path: 'projets', component: ProjetsAdminComponent },
       { path: 'projets/:id', component: ProjetDetailAdminComponent },
       { path: 'transactions', component: TransactionsAdminComponent },
@@ -38,7 +53,9 @@ const routes: Routes = [
   declarations: [
     AdminShellComponent, BarresComponent, PaginationComponent,
     TableauDeBordComponent, ProjetsAdminComponent, ProjetDetailAdminComponent, TransactionsAdminComponent,
-    KycAdminComponent, LitigesAdminComponent, EquipeAdminComponent, JournalAdminComponent
+    KycAdminComponent, LitigesAdminComponent, EquipeAdminComponent, JournalAdminComponent,
+    DialogueComponent, UtilisateursAdminComponent, UtilisateurDetailAdminComponent, DevisAdminComponent,
+    ChantiersAdminComponent, ReclamationsAdminComponent, AvisAdminComponent, ProduitsAdminComponent, AppelsOffresAdminComponent
   ],
   imports: [SharedModule, RouterModule.forChild(routes)]
 })

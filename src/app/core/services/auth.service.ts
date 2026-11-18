@@ -96,9 +96,12 @@ export class AuthService {
   }
 
   /** Compte existant : connexion par mot de passe. */
-  connecter(phone: string, password: string): Observable<AuthResponse> {
+  /** Connexion par identifiant : email (si l'identifiant contient @) ou numéro de téléphone. */
+  connecter(identifiant: string, password: string): Observable<AuthResponse> {
+    const id = identifiant.trim();
+    const corps = id.includes('@') ? { email: id, password } : { phone: id, password };
     return this.http
-      .post<AuthResponse>(`${environment.apiBaseUrl}/auth/login`, { phone, password })
+      .post<AuthResponse>(`${environment.apiBaseUrl}/auth/login`, corps)
       .pipe(tap(res => this.sauvegarderSession(res)));
   }
 

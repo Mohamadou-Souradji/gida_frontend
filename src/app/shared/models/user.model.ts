@@ -49,6 +49,11 @@ export interface Compte {
   admin: boolean;
   adminRole?: string | null;
   notificationsNonLues: number;
+  /** Nom affiche dans le menu (prenom + nom, ou raison sociale). */
+  nom?: string;
+  badges?: string[];
+  /** Messages recus non lus (pastille Messagerie, RG-35). */
+  messagesNonLus?: number;
 }
 
 /** Utilisateur tel que renvoye par l'API (champs communs + champs du profil). */

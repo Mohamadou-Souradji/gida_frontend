@@ -16,13 +16,6 @@ import { ToastService } from '../../../core/services/toast.service';
         <h2>{{ 'Tableau de bord' | t }}</h2>
         <p>{{ 'Gérez votre disponibilité et vos missions.' | t }}</p>
       </div>
-      <div class="page-entete__actions">
-        <a class="btn btn-secondaire" routerLink="/artisan/projets"><gj-icone nom="layers" [taille]="16"></gj-icone>{{ 'Projets ouverts' | t }}</a>
-        <a class="btn btn-secondaire" routerLink="/artisan/devis"><gj-icone nom="file" [taille]="16"></gj-icone>{{ 'Mes devis' | t }}</a>
-        <a class="btn btn-secondaire" routerLink="/artisan/chantiers"><gj-icone nom="briefcase" [taille]="16"></gj-icone>{{ 'Mes chantiers' | t }}</a>
-        <a class="btn btn-secondaire" routerLink="/artisan/annuaire"><gj-icone nom="search" [taille]="16"></gj-icone>{{ 'Annuaire' | t }}</a>
-        <a class="btn btn-secondaire" routerLink="/artisan/profil"><gj-icone nom="user" [taille]="16"></gj-icone>{{ 'Mon profil' | t }}</a>
-      </div>
     </div>
 
     <section class="carte-section dispo">

@@ -14,9 +14,6 @@ import { Produit } from '../../../shared/models/projet.model';
         <h2>{{ 'Mon catalogue' | t }}</h2>
         <p>{{ 'Gérez vos produits, vos prix et vos stocks.' | t }}</p>
       </div>
-      <div class="page-entete__actions">
-        <a class="btn btn-secondaire" routerLink="/fournisseur/profil"><gj-icone nom="home" [taille]="16"></gj-icone>{{ 'Ma boutique' | t }}</a>
-      </div>
     </div>
 
     <form [formGroup]="form" (ngSubmit)="enregistrer()" class="form-page">

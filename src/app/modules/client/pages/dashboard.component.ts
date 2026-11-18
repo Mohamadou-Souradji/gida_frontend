@@ -8,14 +8,10 @@ import { ProjetVue } from '../../../shared/models/projet.model';
   template: `
     <div class="page-entete">
       <div>
-        <h2>{{ 'Mes chantiers' | t }}</h2>
-        <p>{{ 'Suivez vos projets, vos jalons et les fonds sécurisés.' | t }}</p>
+        <h2>{{ 'Mes projets' | t }}</h2>
+        <p>{{ 'Suivez vos projets, les devis reçus et l\\'argent déposé étape par étape.' | t }}</p>
       </div>
       <div class="page-entete__actions">
-        <a class="btn btn-secondaire" routerLink="/client/profil"><gj-icone nom="user" [taille]="16"></gj-icone>{{ 'Mon profil' | t }}</a>
-        <a class="btn btn-secondaire" routerLink="/client/propositions"><gj-icone nom="file" [taille]="16"></gj-icone>{{ 'Propositions d’études' | t }}</a>
-        <a class="btn btn-secondaire" routerLink="/client/chantiers"><gj-icone nom="briefcase" [taille]="16"></gj-icone>{{ 'Mes chantiers' | t }}</a>
-        <a class="btn btn-secondaire" routerLink="/client/annuaire"><gj-icone nom="search" [taille]="16"></gj-icone>{{ 'Annuaire' | t }}</a>
         <a class="btn" routerLink="/client/projets/nouveau"><gj-icone nom="plus" [taille]="16"></gj-icone>{{ 'Nouveau projet' | t }}</a>
       </div>
     </div>
@@ -37,7 +33,7 @@ import { ProjetVue } from '../../../shared/models/projet.model';
           </div>
           <div class="kpi kpi--or">
             <span class="kpi__icone"><gj-icone nom="lock"></gj-icone></span>
-            <div><div class="kpi__valeur">{{ totalSecurise() | fcfa }}</div><div class="kpi__libelle">{{ 'Fonds sécurisés' | t }}</div></div>
+            <div><div class="kpi__valeur">{{ totalSecurise() | fcfa }}</div><div class="kpi__libelle">{{ 'Argent déposé' | t }}</div></div>
           </div>
         </div>
 

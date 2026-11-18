@@ -4,6 +4,8 @@ import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { EscrowTransaction } from '../../shared/models/escrow.model';
 import {
+  AppelOffreLigne, AvisLigne, ChantierResume, DevisResume, MessageLigne, ProduitLigne, PropositionResume,
+  ReclamationVueAdmin, UtilisateurFiche, UtilisateurLigne,
   MembreEquipe, MoiAdmin, PageAdmin, PermissionAdmin, ProjetDetail, ProjetLigne, RetraitLigne,
   RoleAdmin, TableauDeBord, TransactionDetail, TransactionLigne
 } from '../../shared/models/admin.model';
@@ -96,6 +98,91 @@ export class AdminService {
 
   retirerMembre(id: string): Observable<unknown> {
     return this.http.delete(`${this.base}/equipe/${id}`);
+  }
+
+  // ---- utilisateurs (qui ils sont, ce qu'ils font)
+  utilisateurs(f: { q?: string; profil?: string; niveau?: string; actif?: string; page?: number; taille?: number }): Observable<PageAdmin<UtilisateurLigne>> {
+    return this.http.get<PageAdmin<UtilisateurLigne>>(`${this.base}/utilisateurs`, { params: params(f) });
+  }
+  utilisateur(id: string): Observable<UtilisateurFiche> {
+    return this.http.get<UtilisateurFiche>(`${this.base}/utilisateurs/${id}`);
+  }
+  changerStatut(id: string, actif: boolean, motif?: string): Observable<UtilisateurLigne> {
+    return this.http.patch<UtilisateurLigne>(`${this.base}/utilisateurs/${id}/statut`, { actif, motif });
+  }
+  modifierProfil(id: string, champs: Record<string, string>): Observable<UtilisateurFiche> {
+    return this.http.patch<UtilisateurFiche>(`${this.base}/utilisateurs/${id}/profil`, { champs });
+  }
+  changerNiveau(id: string, niveau: string, motif: string): Observable<UtilisateurLigne> {
+    return this.http.patch<UtilisateurLigne>(`${this.base}/utilisateurs/${id}/verification`, { niveau, motif });
+  }
+  motDePasseTemporaire(id: string): Observable<{ motDePasseTemporaire: string; consigne: string }> {
+    return this.http.post<{ motDePasseTemporaire: string; consigne: string }>(`${this.base}/utilisateurs/${id}/mot-de-passe-temporaire`, {});
+  }
+  envoyerMessage(id: string, titre: string, message: string): Observable<unknown> {
+    return this.http.post(`${this.base}/utilisateurs/${id}/message`, { titre, message });
+  }
+  compteTest(id: string, actif: boolean): Observable<unknown> {
+    return this.http.patch(`${this.base}/utilisateurs/${id}/compte-test`, {}, { params: params({ actif: String(actif) }) });
+  }
+
+  // ---- contenu
+  retirerProjet(id: string, motif: string): Observable<unknown> {
+    return this.http.post(`${this.base}/projets/${id}/retirer`, { motif });
+  }
+  remettreProjetEnLigne(id: string): Observable<unknown> {
+    return this.http.post(`${this.base}/projets/${id}/remettre-en-ligne`, {});
+  }
+  devis(f: { q?: string; statut?: string; page?: number; taille?: number }): Observable<PageAdmin<DevisResume>> {
+    return this.http.get<PageAdmin<DevisResume>>(`${this.base}/devis`, { params: params(f) });
+  }
+  devisDetail(id: string): Observable<any> {
+    return this.http.get(`${this.base}/devis/${id}`);
+  }
+  retirerDevis(id: string, motif: string): Observable<unknown> {
+    return this.http.post(`${this.base}/devis/${id}/retirer`, { motif });
+  }
+  propositions(f: { q?: string; statut?: string; page?: number; taille?: number }): Observable<PageAdmin<PropositionResume>> {
+    return this.http.get<PageAdmin<PropositionResume>>(`${this.base}/propositions`, { params: params(f) });
+  }
+  retirerProposition(id: string, motif: string): Observable<unknown> {
+    return this.http.post(`${this.base}/propositions/${id}/retirer`, { motif });
+  }
+  chantiers(f: { q?: string; page?: number; taille?: number }): Observable<PageAdmin<ChantierResume>> {
+    return this.http.get<PageAdmin<ChantierResume>>(`${this.base}/chantiers`, { params: params(f) });
+  }
+  annulerChantier(id: string, motif: string): Observable<unknown> {
+    return this.http.post(`${this.base}/chantiers/${id}/annuler`, { motif });
+  }
+  reclamations(): Observable<ReclamationVueAdmin[]> {
+    return this.http.get<ReclamationVueAdmin[]>(`${this.base}/reclamations`);
+  }
+  prendreEnCharge(id: string): Observable<unknown> {
+    return this.http.post(`${this.base}/reclamations/${id}/prendre-en-charge`, {});
+  }
+  deciderReclamation(id: string, decision: string, texte: string, montantPrestataireFcfa?: number | null): Observable<unknown> {
+    return this.http.post(`${this.base}/reclamations/${id}/decider`, { decision, texte, montantPrestataireFcfa });
+  }
+  avis(f: { masques?: string; page?: number; taille?: number }): Observable<PageAdmin<AvisLigne>> {
+    return this.http.get<PageAdmin<AvisLigne>>(`${this.base}/avis`, { params: params(f) });
+  }
+  visibiliteAvis(id: string, visible: boolean, motif?: string): Observable<unknown> {
+    return this.http.patch(`${this.base}/avis/${id}/visibilite`, { visible, motif });
+  }
+  produits(f: { q?: string; visible?: string; page?: number; taille?: number }): Observable<PageAdmin<ProduitLigne>> {
+    return this.http.get<PageAdmin<ProduitLigne>>(`${this.base}/produits`, { params: params(f) });
+  }
+  visibiliteProduit(id: string, visible: boolean, motif?: string): Observable<unknown> {
+    return this.http.patch(`${this.base}/produits/${id}/visibilite`, { visible, motif });
+  }
+  appelsOffres(f: { page?: number; taille?: number }): Observable<PageAdmin<AppelOffreLigne>> {
+    return this.http.get<PageAdmin<AppelOffreLigne>>(`${this.base}/appels-offres`, { params: params(f) });
+  }
+  cloturerAppelOffre(id: string, motif: string): Observable<unknown> {
+    return this.http.post(`${this.base}/appels-offres/${id}/cloturer`, { motif });
+  }
+  messagesConversation(id: string, motif: string): Observable<MessageLigne[]> {
+    return this.http.get<MessageLigne[]>(`${this.base}/conversations/${id}/messages`, { params: params({ motif }) });
   }
 
   // ---- journal

@@ -20,6 +20,14 @@ export class JwtInterceptor implements HttpInterceptor {
       catchError((err: HttpErrorResponse) => {
         const estAuth = req.url.includes('/auth/');
 
+        // Compte suspendu par l'equipe : inutile de rafraichir le jeton.
+        if (err.status === 401 && err.error?.erreur === 'COMPTE_SUSPENDU') {
+          this.authService.deconnecter();
+          this.router.navigate(['/auth/login']);
+          this.toast.erreur(err.error.message ?? 'Votre compte est suspendu.');
+          return throwError(() => err);
+        }
+
         if (err.status === 401 && !estAuth && this.authService.getRefreshToken()) {
           return this.authService.rafraichirJeton().pipe(
             switchMap(() => next.handle(this.avecToken(req))),

@@ -14,10 +14,6 @@ import { Projet, PropositionEtude } from '../../../shared/models/projet.model';
         <h2>{{ 'Propositions d’études' | t }}</h2>
         <p>{{ 'Créez vos propositions par phases, puis envoyez-les au client.' | t }}</p>
       </div>
-      <div class="page-entete__actions">
-        <a class="btn btn-secondaire" routerLink="/expert/projets"><gj-icone nom="layers" [taille]="16"></gj-icone>{{ 'Projets ouverts' | t }}</a>
-        <a class="btn btn-secondaire" routerLink="/expert/profil"><gj-icone nom="user" [taille]="16"></gj-icone>{{ 'Mon profil' | t }}</a>
-      </div>
     </div>
 
     <form [formGroup]="form" (ngSubmit)="creer()" class="form-page">
