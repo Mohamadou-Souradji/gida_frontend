@@ -6,13 +6,16 @@ import { Jalon, Projet, ProjetVue, PropositionEtude } from '../../shared/models/
 import { EscrowTransaction } from '../../shared/models/escrow.model';
 import { Utilisateur } from '../../shared/models/user.model';
 
+/** Corps de POST /api/clients/projets et PUT /api/clients/projets/{id} (PJ-01, R-02 : sans etape). */
 export interface NouveauProjet {
   titre: string;
   description: string;
   typeProjet: string;
-  localisation: string;
+  ville: string;
+  quartier: string;
+  delaiSouhaite: string;
   budgetEstimeFcfa: number | null;
-  jalons: { libelle: string; montantFcfa: number }[];
+  photos: string[];
 }
 
 /** Consomme /api/clients (voir ClientController backend). */
@@ -38,25 +41,23 @@ export class ClientService {
     return this.http.post<Projet>(`${this.base}/projets`, projet);
   }
 
+  /** PJ-03 : modifier tant qu'aucun devis n'est accepte (les prestataires sont prevenus). */
+  modifierProjet(projetId: string, projet: Partial<NouveauProjet>): Observable<Projet> {
+    return this.http.put<Projet>(`${this.base}/projets/${projetId}`, projet);
+  }
+
+  /** PJ-03 : retirer le projet (confirmation a l'ecran). */
+  retirerProjet(projetId: string): Observable<Projet> {
+    return this.http.post<Projet>(`${this.base}/projets/${projetId}/retirer`, {});
+  }
+
   publierProjet(projetId: string): Observable<Projet> {
     return this.http.post<Projet>(`${this.base}/projets/${projetId}/publier`, {});
   }
 
-  ajouterJalons(projetId: string, jalons: { libelle: string; montantFcfa: number }[]): Observable<Jalon[]> {
-    return this.http.post<Jalon[]>(`${this.base}/projets/${projetId}/jalons`, jalons);
-  }
 
-  supprimerJalon(jalonId: string): Observable<void> {
-    return this.http.delete<void>(`${this.base}/jalons/${jalonId}`);
-  }
 
-  engager(projetId: string, beneficiaireId: string): Observable<EscrowTransaction> {
-    return this.http.post<EscrowTransaction>(`${this.base}/projets/${projetId}/engager`, { beneficiaireId });
-  }
 
-  payer(transactionId: string, operateur: string, numero: string): Observable<EscrowTransaction> {
-    return this.http.post<EscrowTransaction>(`${this.base}/escrow/${transactionId}/payer`, { operateur, numero });
-  }
 
   validerJalon(jalonId: string): Observable<Jalon> {
     return this.http.post<Jalon>(`${this.base}/jalons/${jalonId}/valider`, {});

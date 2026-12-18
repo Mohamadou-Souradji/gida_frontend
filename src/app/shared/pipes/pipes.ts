@@ -52,31 +52,31 @@ const LIBELLES: Record<string, string> = {
   FOURNISSEUR_MATERIAUX: 'Fournisseur de matériaux',
   ONG_INSTITUTION: 'ONG / Institution',
   // KYC
-  NIVEAU_0_NON_VERIFIE: '0 - Non vérifié',
-  NIVEAU_1_TELEPHONE_VERIFIE: '1 - Email vérifié',
-  NIVEAU_2_IDENTITE_DECLAREE: '2 - Identité déclarée',
-  NIVEAU_3_PIECE_IDENTITE: '3 - Pièce d\'identité',
-  NIVEAU_4_JUSTIFICATIF_DOMICILE: '4 - Justificatif de domicile',
-  NIVEAU_5_DOCUMENTS_PROFESSIONNELS: '5 - Documents professionnels',
-  NIVEAU_6_VERIFICATION_TERRAIN: '6 - Vérification terrain',
+  NIVEAU_0_NON_VERIFIE: 'Non vérifié',
+  NIVEAU_1_TELEPHONE_VERIFIE: 'Téléphone vérifié',
+  NIVEAU_2_IDENTITE_DECLAREE: 'Téléphone vérifié',
+  NIVEAU_3_PIECE_IDENTITE: 'Identité vérifiée',
+  NIVEAU_4_JUSTIFICATIF_DOMICILE: 'Identité vérifiée',
+  NIVEAU_5_DOCUMENTS_PROFESSIONNELS: 'Professionnel vérifié',
+  NIVEAU_6_VERIFICATION_TERRAIN: 'Professionnel vérifié',
   EN_ATTENTE: 'En attente',
   APPROUVE: 'Approuvé',
   REJETE: 'Refusé',
   // Escrow
-  DRAFT: 'À payer',
+  DRAFT: 'En attente du dépôt',
   PENDING_PAYMENT: 'Paiement en cours',
-  FUNDED: 'Argent sécurisé',
+  FUNDED: 'Argent déposé',
   PARTIAL_RELEASE: 'Paiement partiel',
   COMPLETED: 'Terminé',
-  DISPUTED: 'Litige',
-  RESOLVED_CLIENT: 'Litige : client',
-  RESOLVED_PROVIDER: 'Litige : prestataire',
+  DISPUTED: 'Réclamation',
+  RESOLVED_CLIENT: 'Réclamation : client',
+  RESOLVED_PROVIDER: 'Réclamation : prestataire',
   REFUNDED: 'Remboursé',
   // Jalons
   A_FAIRE: 'À faire',
   SOUMIS: 'À valider',
   VALIDE: 'Validé',
-  LITIGE: 'Gelé (litige)',
+  LITIGE: 'Suspendue (réclamation)',
   // AO / candidatures / propositions
   BROUILLON: 'Brouillon',
   PUBLIE: 'Publié',
@@ -115,7 +115,7 @@ const LIBELLES: Record<string, string> = {
   EN_ATTENTE_DU_DEPOT: 'En attente du dépôt',
   EN_RECLAMATION: 'En réclamation',
   A_VENIR: 'À venir',
-  ARGENT_SECURISE: 'Argent sécurisé',
+  ARGENT_SECURISE: 'Argent déposé',
   PREUVE_ENVOYEE: 'Preuve envoyée',
   CORRECTION_DEMANDEE: 'Correction demandée',
   VALIDEE: 'Validée',
@@ -145,7 +145,21 @@ const LIBELLES: Record<string, string> = {
   INGENIEUR_SUIVI: 'Ingénieur de suivi',
   TELEPHONE_VERIFIE: 'Téléphone vérifié',
   IDENTITE_VERIFIEE: 'Identité vérifiée',
+  DECISION_EQUIPE: 'Décision de l\'équipe',
+  ANCIEN_MEMBRE: 'Ancien membre',
   PROFESSIONNEL_VERIFIE: 'Professionnel vérifié',
+  // Contrats, avenants, proces-verbaux (DC-01 a DC-04)
+  A_SIGNER: 'À signer',
+  SIGNE: 'Signé',
+  PROPOSE: 'Proposé',
+  ACCEPTE: 'Accepté',
+  AJOUT_ETAPE: 'Étape ajoutée',
+  MODIF_ETAPE: 'Étape modifiée',
+  DELAI: 'Délai modifié',
+  CONSTAT_ETAPE: 'Constat d\'étape',
+  RECEPTION: 'Réception',
+  SANS_RESERVES: 'Sans réserves',
+  AVEC_RESERVES: 'Avec réserves',
 };
 
 const CLASSES: Record<string, string> = {
@@ -162,7 +176,7 @@ const CLASSES: Record<string, string> = {
   NON_RETENU: '', RETIRE: 'badge-danger', EXPIRE: '', REMPLACE: '', REMPLACEE: '', RETIREE: 'badge-danger',
   PRESTATAIRE_CHOISI: 'badge-success', OUVERTE: 'badge-danger', EN_MEDIATION: 'badge-warning', RESOLUE: 'badge-success',
   EN_ATTENTE_DU_DEPOT: 'badge-warning', EN_RECLAMATION: 'badge-danger', ANNULE: 'badge-danger',
-  IDENTITE_VERIFIEE: 'badge-success', PROFESSIONNEL_VERIFIE: 'badge-gold', TELEPHONE_VERIFIE: 'badge-info'
+  DECISION_EQUIPE: 'badge-info', IDENTITE_VERIFIEE: 'badge-success', PROFESSIONNEL_VERIFIE: 'badge-gold', TELEPHONE_VERIFIE: 'badge-info'
 };
 
 /** Libelle francais d'un code (statut, profil, niveau KYC, operateur), traduit en haoussa si besoin. */

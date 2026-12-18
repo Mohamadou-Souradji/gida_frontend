@@ -11,12 +11,7 @@ import { ToastService } from '../../../core/services/toast.service';
 @Component({
   selector: 'gj-artisan-dashboard',
   template: `
-    <div class="page-entete">
-      <div>
-        <h2>{{ 'Tableau de bord' | t }}</h2>
-        <p>{{ 'Gérez votre disponibilité et vos missions.' | t }}</p>
-      </div>
-    </div>
+    <gj-accueil></gj-accueil>
 
     <section class="carte-section dispo">
       <div class="dispo__statut">
@@ -24,7 +19,7 @@ import { ToastService } from '../../../core/services/toast.service';
         <div>
           <div class="kpi__libelle">{{ 'Statut' | t }}</div>
           <div class="dispo__texte">
-            {{ disponibilite === 'AVAILABLE_NOW' ? ('Disponible pour de nouvelles missions' | t) : ('Indisponible' | t) }}
+            {{ disponibilite === 'AVAILABLE_NOW' ? ('Disponible : les clients peuvent vous demander un devis' | t) : ('Indisponible : les clients ne peuvent pas vous demander de devis' | t) }}
           </div>
         </div>
         <span [class]="disponibilite | badge">{{ disponibilite | libelle }}</span>
@@ -38,8 +33,6 @@ import { ToastService } from '../../../core/services/toast.service';
         </button>
       </div>
     </section>
-
-    <gj-missions></gj-missions>
   `
 })
 export class ArtisanDashboardComponent implements OnInit {

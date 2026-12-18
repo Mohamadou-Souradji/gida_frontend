@@ -10,8 +10,7 @@ export class ArtisanProfilComponent {
   champs: ChampProfil[] = [
     { cle: 'nom', libelle: 'Nom', requis: true },
     { cle: 'prenom', libelle: 'Prénom', requis: true },
-    { cle: 'corpsDeMetier', libelle: 'Corps de métier', type: 'select', requis: true,
-      options: ['maçon', 'plombier', 'électricien', 'menuisier', 'carreleur', 'peintre', 'ferrailleur', 'soudeur', 'staffeur'] },
+    { cle: 'corpsDeMetier', libelle: 'Corps de métier', type: 'select', requis: true, liste: 'corpsDeMetier' },
     { cle: 'zoneIntervention', libelle: 'Zone d\'intervention', requis: true, aide: 'Ex : Niamey, Maradi, Zinder...' },
     { cle: 'tarifJournalierFcfa', libelle: 'Tarif journalier (FCFA)', type: 'number' }
   ];

@@ -2,6 +2,8 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ParcoursService } from '../../core/services/parcours.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ReferenceService, Valeur } from '../../core/services/reference.service';
+import { AuthService } from '../../core/services/auth.service';
 
 /**
  * Annuaire (RG-36, RG-37, PA-9) : trouver un professionnel, et chercher des materiaux
@@ -35,8 +37,11 @@ import { ToastService } from '../../core/services/toast.service';
           </select>
         </div>
         <div class="champ-groupe champ-grow">
-          <label for="metier">{{ 'Spécialité (ex. plombier)' | t }}</label>
-          <input id="metier" [(ngModel)]="metier" name="metier" />
+          <label for="metier">{{ 'Corps de métier' | t }}</label>
+          <select id="metier" [(ngModel)]="metier" name="metier">
+            <option value="">{{ 'Tous les métiers' | t }}</option>
+            <option *ngFor="let m of metiers" [value]="m.fr">{{ ref.libelle(m) }}</option>
+          </select>
         </div>
         <div class="champ-groupe champ-grow">
           <label for="zone">{{ 'Zone' | t }}</label>
@@ -74,7 +79,33 @@ import { ToastService } from '../../core/services/toast.service';
           <h3>{{ f.carte.nom }}</h3>
           <button type="button" class="btn-secondaire bouton-action" (click)="fiche = null">{{ 'Fermer' | t }}</button>
         </div>
+        <p class="aide-champ" *ngIf="f.responsable && f.responsable !== f.carte.nom">{{ 'Responsable' | t }} : {{ f.responsable }}</p>
         <p *ngIf="f.presentation">{{ f.presentation }}</p>
+        <div class="chips">
+          <span class="chip" *ngFor="let b of f.carte.badges">{{ b | libelle }}</span>
+          <span class="chip">{{ f.carte.libelleNote }}</span>
+        </div>
+
+        <!-- Client : inviter ce professionnel sur un de ses projets publies -->
+        <div class="demande-devis" *ngIf="estClient">
+          <ng-container *ngIf="f.carte.peutRecevoirDemande; else indispo">
+            <div class="grille-form" *ngIf="mesProjets.length; else aucunProjet">
+              <div class="champ-groupe">
+                <label for="projetDemande">{{ 'Pour quel projet ?' | t }}</label>
+                <select id="projetDemande" [(ngModel)]="projetDemande" name="projetDemande">
+                  <option *ngFor="let p of mesProjets" [value]="p.id">{{ p.titre }}</option>
+                </select>
+              </div>
+              <div class="champ-groupe actions-droite">
+                <button type="button" [disabled]="!projetDemande || envoi" (click)="demanderDevis(f.carte)">
+                  {{ (f.carte.type === 'INGENIEUR_ARCHITECTE' ? 'Demander une offre' : 'Choisir ce prestataire : demander un devis') | t }}
+                </button>
+              </div>
+            </div>
+            <ng-template #aucunProjet><p class="aide-champ">{{ 'Publiez d’abord un projet pour pouvoir demander un devis.' | t }}</p></ng-template>
+          </ng-container>
+          <ng-template #indispo><p class="aide-champ"><button type="button" disabled>{{ 'Demander un devis' | t }}</button> {{ f.carte.raisonIndisponible }}</p></ng-template>
+        </div>
         <div class="chips">
           <span class="chip" *ngIf="f.tarifJournalierFcfa"><gj-icone nom="wallet"></gj-icone>{{ f.tarifJournalierFcfa | fcfa }} / {{ 'jour' | t }}</span>
           <span class="chip" *ngIf="f.effectif"><gj-icone nom="users"></gj-icone>{{ 'Effectif' | t }} {{ f.effectif }}</span>
@@ -152,6 +183,10 @@ export class AnnuaireComponent implements OnInit {
 
   type = '';
   metier = '';
+  metiers: Valeur[] = [];
+  mesProjets: any[] = [];
+  projetDemande = '';
+  estClient = false;
   zone = '';
   pros: any[] = [];
   prosCharge = false;
@@ -165,9 +200,12 @@ export class AnnuaireComponent implements OnInit {
   envoi = false;
 
   constructor(private parcours: ParcoursService, private toast: ToastService, private router: Router,
-              private route: ActivatedRoute) {}
+              private route: ActivatedRoute, public ref: ReferenceService, private auth: AuthService) {}
 
   ngOnInit(): void {
+    this.ref.listes().subscribe(l => (this.metiers = l.corpsDeMetier));
+    this.estClient = this.auth.getProfileType() === 'CLIENT_PARTICULIER';
+    this.projetDemande = this.route.snapshot.queryParamMap.get('projet') ?? '';
     // Le menu lateral ouvre directement l'onglet voulu (?onglet=pros | materiaux).
     this.route.queryParamMap.subscribe(p => {
       const o = p.get('onglet');
@@ -189,6 +227,24 @@ export class AnnuaireComponent implements OnInit {
 
   ouvrirFiche(p: any): void {
     this.parcours.prestataire(p.id).subscribe(f => (this.fiche = f));
+    if (this.estClient && !this.mesProjets.length) {
+      this.parcours.mesProjetsClient().subscribe(l => {
+        this.mesProjets = l.map(v => v.projet).filter(x => x.statut === 'PUBLIE');
+        this.projetDemande = this.projetDemande || this.mesProjets[0]?.id || '';
+      });
+    }
+  }
+
+  demanderDevis(carte: any): void {
+    this.envoi = true;
+    this.parcours.demanderDevis(this.projetDemande, carte.id).subscribe({
+      next: c => {
+        this.envoi = false;
+        this.toast.succes('Demande envoyée. La conversation du projet est ouverte.');
+        this.router.navigate(['/compte/messagerie'], { queryParams: { conversation: c?.id } });
+      },
+      error: () => (this.envoi = false)
+    });
   }
 
   rechercherMateriaux(): void {

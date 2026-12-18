@@ -1,18 +1,15 @@
-import { AfterViewChecked, Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { ApiService } from '../../core/services/api.service';
-import { Utilisateur } from '../../shared/models/user.model';
-
-interface GroupeJour {
-  jour: string;
-  messages: any[];
-}
+import { environment } from '../../../environments/environment';
 
 /**
- * Messagerie interne, style WhatsApp / Messenger : liste des conversations à gauche,
- * discussion à droite, bulles groupées par jour, envoi avec Entrée.
- * Les échanges restent sur la plateforme (preuve en cas de litige).
+ * Messagerie (MS-01, R-03) : chaque conversation est rattachée à un projet. « Écrire » depuis un
+ * projet, un devis ou un chantier ouvre la conversation de CE projet avec CETTE personne (créée si
+ * besoin). En-tête : projet, nom et rôle de l'interlocuteur ; bulles à gauche et à droite.
+ * Les échanges restent sur la plateforme : ils servent de preuve en cas de réclamation.
  */
 @Component({
   selector: 'gj-messagerie',
@@ -20,332 +17,156 @@ interface GroupeJour {
     <div class="page-entete">
       <div>
         <h2>{{ 'Messagerie' | t }}</h2>
-        <p>{{ 'Vos échanges avec les clients et les prestataires, sur la plateforme.' | t }}</p>
+        <p>{{ 'Une conversation par projet, avec chaque personne.' | t }}</p>
       </div>
     </div>
 
-    <div class="chat" [class.chat--discussion]="mobileVue === 'discussion'">
-      <!-- Liste des conversations -->
-      <aside class="chat__liste">
-        <div class="chat__recherche">
-          <input type="search" [(ngModel)]="recherche" [placeholder]="'Rechercher une conversation' | t" />
-        </div>
-        <ul class="chat__items">
-          <li *ngFor="let c of conversationsFiltrees()" [class.actif]="c.id === conversationId">
-            <button type="button" (click)="ouvrir(c.id)">
-              <span class="avatar" [style.background]="couleur(autre(c)?.nom)">{{ initiales(autre(c)?.nom) }}</span>
-              <span class="chat__item-corps">
-                <strong>{{ autre(c) | nom }}</strong>
-                <small>{{ c.projet?.titre || ('Conversation' | t) }}</small>
-              </span>
-            </button>
-          </li>
-        </ul>
-        <p class="chat__vide" *ngIf="!conversations.length">{{ 'Aucune conversation pour le moment.' | t }}</p>
-        <p class="chat__vide" *ngIf="conversations.length && !conversationsFiltrees().length">
-          {{ 'Aucune conversation ne correspond.' | t }}
-        </p>
+    <div class="msg" [class.msg--ouverte]="!!courante">
+      <aside class="msg__liste">
+        <div class="msg__entete"><gj-icone nom="message" [taille]="16"></gj-icone>{{ 'Conversations' | t }}</div>
+        <p class="vide" *ngIf="!conversations.length">{{ 'Aucune conversation. Elles s’ouvrent depuis un projet, un devis ou un chantier.' | t }}</p>
+        <button type="button" *ngFor="let c of conversations" class="msg__conv" [class.actif]="c.id === courante?.id" (click)="ouvrir(c)">
+          <span class="msg__avatar">{{ initiales(autre(c)?.nom) }}</span>
+          <span class="msg__conv-texte">
+            <strong>{{ autre(c)?.nom || ('Utilisateur' | t) }}</strong>
+            <small>{{ autre(c)?.profileType | libelle }}<ng-container *ngIf="c.projetTitre"> · {{ c.projetTitre }}</ng-container></small>
+          </span>
+        </button>
       </aside>
 
-      <!-- Discussion -->
-      <section class="chat__zone" *ngIf="conversationId || nouveauDestinataire; else pasDeConversation">
-        <header class="chat__entete">
-          <button type="button" class="chat__retour" (click)="mobileVue = 'liste'" [attr.aria-label]="'Retour' | t">
-            <gj-icone nom="arrow-left" [taille]="20"></gj-icone>
-          </button>
-          <span class="avatar" [style.background]="couleur(nomInterlocuteur())">{{ initiales(nomInterlocuteur()) }}</span>
-          <div class="chat__entete-texte">
-            <strong>{{ nomInterlocuteur() || ('Nouveau message' | t) }}</strong>
-            <small *ngIf="projetTitre()">{{ projetTitre() }}</small>
-          </div>
-        </header>
-
-        <div class="chat__fil" #fil>
-          <p class="chat__debut" *ngIf="!messages.length">{{ 'Dites bonjour pour commencer la discussion.' | t }}</p>
-          <ng-container *ngFor="let g of groupes">
-            <div class="chat__jour"><span>{{ g.jour }}</span></div>
-            <div *ngFor="let m of g.messages; let i = index" class="bulle-ligne" [class.moi]="estMoi(m)">
-              <div class="bulle" [class.suite]="i > 0 && g.messages[i - 1].expediteur?.id === m.expediteur?.id">
-                <p>{{ m.contenu }}</p>
-                <small>{{ m.createdAt | date: 'HH:mm' }}</small>
-              </div>
-            </div>
-          </ng-container>
+      <section class="msg__zone">
+        <div class="msg__vide etat-vide" *ngIf="!courante">
+          <div class="etat-vide__icone"><gj-icone nom="message" [taille]="24"></gj-icone></div>
+          <h3>{{ 'Choisissez une conversation' | t }}</h3>
         </div>
 
-        <form class="chat__saisie" (ngSubmit)="envoyer()">
-          <textarea name="texte" rows="1" [(ngModel)]="texte" [placeholder]="'Écrivez un message' | t"
-                    (keydown.enter)="surEntree($event)"></textarea>
-          <button type="submit" class="chat__envoyer" [disabled]="!texte.trim()" [attr.aria-label]="'Envoyer' | t">
-            <gj-icone nom="send" [taille]="18"></gj-icone>
-          </button>
-        </form>
+        <ng-container *ngIf="courante as c">
+          <header class="msg__tete">
+            <button type="button" class="bouton-action bouton-action--discret msg__retour" (click)="courante = null" [attr.aria-label]="'Retour' | t">←</button>
+            <span class="msg__avatar">{{ initiales(autre(c)?.nom) }}</span>
+            <div>
+              <strong>{{ autre(c)?.nom }}</strong>
+              <span class="badge badge-info">{{ autre(c)?.profileType | libelle }}</span>
+              <div class="aide-champ" *ngIf="c.projetTitre"><gj-icone nom="briefcase" [taille]="13"></gj-icone> {{ 'Projet' | t }} : {{ c.projetTitre }}</div>
+              <div class="aide-champ" *ngIf="!c.projetTitre">{{ 'Conversation sans projet' | t }}</div>
+            </div>
+          </header>
+          <div class="msg__fil">
+            <p class="vide msg__debut" *ngIf="!messages.length">{{ 'Écrivez le premier message.' | t }}</p>
+            <div *ngFor="let m of messages" class="msg__bulle" [class.moi]="m.expediteur?.id === moi">
+              <small class="msg__auteur" *ngIf="m.expediteur?.id !== moi">{{ m.expediteurNom }}</small>
+              <span class="msg__texte">{{ m.contenu }}</span>
+              <small>{{ m.createdAt | date: 'dd/MM HH:mm' }}</small>
+            </div>
+          </div>
+          <form (ngSubmit)="envoyer()" class="msg__saisie">
+            <textarea [(ngModel)]="texte" name="texte" rows="2" [placeholder]="'Votre message' | t"></textarea>
+            <button type="submit" [disabled]="!texte.trim() || envoi"><gj-icone nom="send" [taille]="16"></gj-icone>{{ 'Envoyer' | t }}</button>
+          </form>
+        </ng-container>
       </section>
-
-      <ng-template #pasDeConversation>
-        <section class="chat__zone chat__zone--vide">
-          <div class="etat-vide__icone"><gj-icone nom="message" [taille]="26"></gj-icone></div>
-          <h3>{{ 'Choisissez une conversation' | t }}</h3>
-          <p>{{ 'Vos échanges restent sur Gida Jari : ils servent de preuve en cas de litige.' | t }}</p>
-        </section>
-      </ng-template>
     </div>
   `,
   styles: [`
-    :host { display: block; }
-
-    .chat {
-      display: grid;
-      grid-template-columns: 330px minmax(0, 1fr);
-      height: calc(100vh - 210px);
-      min-height: 540px;
-      background: #fff;
-      border: 1px solid var(--gj-border);
-      border-radius: 18px;
-      box-shadow: var(--gj-shadow);
-      overflow: hidden;
-    }
-
-    /* Liste */
-    .chat__liste { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--gj-border); }
-    .chat__recherche { padding: 14px; border-bottom: 1px solid var(--gj-border); }
-    .chat__recherche input {
-      width: 100%; height: 40px; padding: 0 14px; border-radius: 999px;
-      border: 1px solid var(--gj-border); background: #f4f6fa; font: inherit;
-    }
-    .chat__recherche input:focus { outline: none; border-color: var(--gj-blue); background: #fff; }
-    .chat__items { list-style: none; margin: 0; padding: 6px; overflow-y: auto; flex: 1; }
-    .chat__items li button {
-      width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 12px;
-      border: 0; background: transparent; border-radius: 12px; text-align: left; cursor: pointer; font: inherit;
-    }
-    .chat__items li button:hover { background: #f4f6fa; }
-    .chat__items li.actif button { background: #e8eef9; }
-    .chat__item-corps { display: flex; flex-direction: column; min-width: 0; }
-    .chat__item-corps strong, .chat__item-corps small {
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-    .chat__item-corps strong { font-size: 14px; color: var(--gj-text); }
-    .chat__item-corps small { font-size: 12px; color: var(--gj-text-muted); }
-    .chat__vide { padding: 20px; text-align: center; color: var(--gj-text-muted); }
-
-    .avatar {
-      flex: none; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
-      color: #fff; font-weight: 700; font-size: 14px; background: var(--gj-blue);
-    }
-
-    /* Discussion */
-    .chat__zone { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: #eef3f9; }
-    .chat__zone--vide {
-      align-items: center; justify-content: center; text-align: center; background: #fff;
-      padding: 32px; color: var(--gj-text-muted); gap: 6px;
-    }
-    .chat__zone--vide h3 { margin: 10px 0 0; color: var(--gj-text); }
-    .chat__zone--vide p { margin: 0; max-width: 360px; }
-
-    .chat__entete {
-      display: flex; align-items: center; gap: 12px; padding: 12px 16px;
-      background: #fff; border-bottom: 1px solid var(--gj-border);
-    }
-    .chat__entete-texte { display: flex; flex-direction: column; min-width: 0; }
-    .chat__entete-texte strong { color: var(--gj-text); }
-    .chat__entete-texte small { color: var(--gj-text-muted); }
-    .chat__retour { display: none; border: 0; background: transparent; cursor: pointer; color: var(--gj-blue); padding: 6px; }
-
-    .chat__fil {
-      flex: 1; overflow-y: auto; padding: 16px 18px; display: flex; flex-direction: column;
-      background-image: radial-gradient(rgba(26, 60, 110, 0.05) 1px, transparent 1px);
-      background-size: 18px 18px;
-    }
-    .chat__debut { align-self: center; color: var(--gj-text-muted); font-size: 13px; margin: auto; }
-    .chat__jour { align-self: center; font-size: 12px; color: var(--gj-text-muted); background: rgba(255, 255, 255, 0.9); padding: 4px 12px; border-radius: 999px; margin: 14px 0 8px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); }
-
-    .bulle-ligne { display: flex; justify-content: flex-start; margin-bottom: 3px; }
-    .bulle-ligne.moi { justify-content: flex-end; }
-    .bulle {
-      max-width: 66%; background: #fff; color: var(--gj-text); padding: 8px 12px 6px;
-      border-radius: 14px 14px 14px 4px; box-shadow: 0 1px 1px rgba(16, 24, 40, 0.08);
-    }
-    .bulle.suite { border-top-left-radius: 4px; }
-    .bulle-ligne.moi .bulle { background: var(--gj-blue); color: #fff; border-radius: 14px 14px 4px 14px; }
-    .bulle-ligne.moi .bulle.suite { border-top-right-radius: 4px; }
-    .bulle p { margin: 0; white-space: pre-wrap; word-break: break-word; font-size: 14px; line-height: 1.45; }
-    .bulle small { display: block; text-align: right; font-size: 11px; opacity: 0.7; margin-top: 2px; }
-
-    .chat__saisie {
-      display: flex; align-items: flex-end; gap: 10px; padding: 10px 14px;
-      background: #fff; border-top: 1px solid var(--gj-border);
-    }
-    .chat__saisie textarea {
-      flex: 1; resize: none; max-height: 120px; min-height: 42px; padding: 10px 14px;
-      border: 1px solid var(--gj-border); border-radius: 22px; background: #f4f6fa; font: inherit;
-    }
-    .chat__saisie textarea:focus { outline: none; border-color: var(--gj-blue); background: #fff; }
-    .chat__envoyer {
-      flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0;
-      background: var(--gj-blue); color: #fff; display: grid; place-items: center; cursor: pointer;
-    }
-    .chat__envoyer:disabled { opacity: 0.4; cursor: not-allowed; }
-
-    /* Tablette et mobile : une vue à la fois (liste ou discussion) */
+    .msg { display: grid; grid-template-columns: 280px 1fr; gap: 16px; min-height: 60vh; }
+    .msg__liste, .msg__zone { background: var(--gj-surface); border: 1px solid var(--gj-border); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+    .msg__entete { display: flex; gap: 8px; align-items: center; padding: 12px 14px; font-weight: 700; border-bottom: 1px solid var(--gj-border); }
+    .msg__conv { display: flex; gap: 10px; align-items: center; width: 100%; margin: 0; padding: 10px 14px; text-align: left; border: none;
+      border-bottom: 1px solid var(--gj-border); border-radius: 0; background: transparent; color: var(--gj-text); box-shadow: none; }
+    .msg__conv.actif { background: #eef2f8; }
+    .msg__conv-texte { display: flex; flex-direction: column; min-width: 0; }
+    .msg__conv-texte small { color: var(--gj-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .msg__avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--gj-gold); color: #fff; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 14px; }
+    .msg__fil { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 14px; overflow-y: auto; max-height: 55vh; background: var(--gj-bg); }
+    /* A6 : contraste lisible dans les deux sens */
+    .msg__bulle { align-self: flex-start; max-width: 78%; padding: 8px 12px; border-radius: 14px 14px 14px 4px;
+      background: #ffffff; color: var(--gj-text); border: 1px solid var(--gj-border); }
+    .msg__bulle.moi { align-self: flex-end; border-radius: 14px 14px 4px 14px; background: var(--gj-blue); color: #ffffff; border-color: var(--gj-blue); }
+    .msg__bulle small { display: block; font-size: 11px; opacity: .8; margin-top: 2px; }
+    .msg__texte { white-space: pre-wrap; word-break: break-word; }
+    .msg__saisie { display: flex; gap: 8px; align-items: stretch; padding: 10px; margin: 0; width: 100%; max-width: none; box-sizing: border-box;
+      border: 0; border-top: 1px solid var(--gj-border); border-radius: 0; box-shadow: none; background: #fff; }
+    .msg__saisie button { margin: 0; align-self: flex-end; }
+    .msg__saisie textarea { flex: 1; resize: vertical; }
+    .msg__vide { margin: auto; }
+    .msg__tete { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-bottom: 1px solid var(--gj-border); }
+    .msg__tete .badge { margin-left: 6px; }
+    .msg__retour { display: none; }
+    .msg__auteur { display: block; font-weight: 600; margin-bottom: 2px; }
     @media (max-width: 760px) {
-      .chat { grid-template-columns: minmax(0, 1fr); height: calc(100vh - 170px); min-height: 480px; }
-      .chat:not(.chat--discussion) .chat__zone { display: none; }
-      .chat.chat--discussion .chat__liste { display: none; }
-      .chat__retour { display: inline-grid; place-items: center; }
-      .bulle { max-width: 84%; }
+      .msg { grid-template-columns: 1fr; }
+      .msg__retour { display: inline-flex; }
+      .msg--ouverte .msg__liste { display: none; }
+      .msg:not(.msg--ouverte) .msg__zone { display: none; }
     }
   `]
 })
-export class MessagerieComponent implements OnInit, AfterViewChecked {
-  @ViewChild('fil') filRef?: ElementRef<HTMLElement>;
-
+export class MessagerieComponent implements OnInit {
   conversations: any[] = [];
   messages: any[] = [];
-  groupes: GroupeJour[] = [];
-  conversationId = '';
-  nouveauDestinataire = '';
-  projetId = '';
+  courante: any = null;
   texte = '';
-  recherche = '';
-  mobileVue: 'liste' | 'discussion' = 'liste';
+  envoi = false;
   moi = this.auth.getUserId();
+  private api_ = environment.apiBaseUrl;
 
-  private defilerApres = false;
-
-  constructor(private api: ApiService, private auth: AuthService, private route: ActivatedRoute) {}
+  constructor(private api: ApiService, private auth: AuthService, private route: ActivatedRoute, private http: HttpClient) {}
 
   ngOnInit(): void {
     const params = this.route.snapshot.queryParamMap;
-    this.projetId = params.get('projet') ?? '';
-    this.api.conversations().subscribe(res => {
-      this.conversations = res;
-      const destinataire = params.get('a');
-      if (destinataire) {
-        const existante = res.find(c => this.autre(c)?.id === destinataire);
-        if (existante) {
-          this.ouvrir(existante.id);
-        } else {
-          this.nouveauDestinataire = destinataire;
-          this.mobileVue = 'discussion';
+    const destinataire = params.get('a');
+    const projet = params.get('projet');
+    const conversation = params.get('conversation');
+    this.charger(() => {
+      if (conversation) {
+        const c = this.conversations.find(x => x.id === conversation);
+        if (c) {
+          this.ouvrir(c);
         }
+      } else if (destinataire) {
+        // R-03 : la conversation de ce projet avec cette personne (creee si besoin, sans message).
+        this.http.post<any>(`${this.api_}/messagerie/conversations`, { destinataireId: destinataire, projetId: projet || undefined })
+          .subscribe(c => this.charger(() => this.ouvrir(this.conversations.find(x => x.id === c.id) ?? c)));
       }
     });
   }
 
-  ngAfterViewChecked(): void {
-    if (this.defilerApres && this.filRef) {
-      this.filRef.nativeElement.scrollTop = this.filRef.nativeElement.scrollHeight;
-      this.defilerApres = false;
-    }
-  }
-
-  autre(c: any): Utilisateur | undefined {
-    return c.participantA?.id === this.moi ? c.participantB : c.participantA;
-  }
-
-  conversationCourante(): any | undefined {
-    return this.conversations.find(c => c.id === this.conversationId);
-  }
-
-  nomInterlocuteur(): string {
-    const c = this.conversationCourante();
-    return c ? this.autre(c)?.nom ?? '' : '';
-  }
-
-  projetTitre(): string {
-    return this.conversationCourante()?.projet?.titre ?? '';
-  }
-
-  conversationsFiltrees(): any[] {
-    const q = this.recherche.trim().toLowerCase();
-    if (!q) return this.conversations;
-    return this.conversations.filter(c =>
-      `${this.autre(c)?.nom ?? ''} ${c.projet?.titre ?? ''}`.toLowerCase().includes(q)
-    );
-  }
-
-  estMoi(m: any): boolean {
-    return m.expediteur?.id === this.moi;
-  }
-
-  initiales(nom?: string): string {
-    const mots = (nom ?? '').trim().split(/\s+/).filter(Boolean);
-    if (!mots.length) return '?';
-    return mots.slice(0, 2).map(m => m[0].toUpperCase()).join('');
-  }
-
-  couleur(nom?: string): string {
-    const palette = ['#1A3C6E', '#2E7D32', '#B45309', '#7C3AED', '#0E7490', '#BE185D'];
-    let somme = 0;
-    for (const ch of nom ?? '') somme += ch.charCodeAt(0);
-    return palette[somme % palette.length];
-  }
-
-  ouvrir(id: string): void {
-    this.conversationId = id;
-    this.nouveauDestinataire = '';
-    this.mobileVue = 'discussion';
-    this.api.messages(id).subscribe(res => {
-      this.messages = res;
-      this.groupes = this.grouper(res);
-      this.defilerApres = true;
+  private charger(ensuite?: () => void): void {
+    this.api.conversations().subscribe(res => {
+      this.conversations = res;
+      ensuite?.();
     });
   }
 
-  surEntree(e: Event): void {
-    const ke = e as KeyboardEvent;
-    if (!ke.shiftKey) {
-      e.preventDefault();
-      this.envoyer();
-    }
+  /** A7 : initiales du correspondant (« Aboubacar BTP » -> « AB »). */
+  initiales(nom?: string | null): string {
+    const mots = String(nom ?? '').trim().split(/\s+/).filter(m => m);
+    return mots.length ? mots.slice(0, 2).map(m => m[0].toUpperCase()).join('') : '?';
+  }
+
+  autre(c: any): any {
+    return (c?.participants ?? []).find((p: any) => p.id !== this.moi) ?? null;
+  }
+
+  ouvrir(c: any): void {
+    this.courante = c;
+    this.api.messages(c.id).subscribe(res => (this.messages = res));
   }
 
   envoyer(): void {
     const contenu = this.texte.trim();
-    if (!contenu) return;
-    const envoi = this.conversationId
-      ? this.api.repondre(this.conversationId, contenu)
-      : this.api.ecrire(this.nouveauDestinataire, contenu, this.projetId || undefined);
-    envoi.subscribe(() => {
-      this.texte = '';
-      if (this.conversationId) {
-        this.ouvrir(this.conversationId);
-      } else {
-        this.api.conversations().subscribe(res => {
-          this.conversations = res;
-          const c = res.find(x => this.autre(x)?.id === this.nouveauDestinataire);
-          if (c) this.ouvrir(c.id);
-        });
-      }
-    });
-  }
-
-  /** Regroupe les messages par journée (Aujourd'hui, Hier, date). */
-  private grouper(liste: any[]): GroupeJour[] {
-    const groupes: GroupeJour[] = [];
-    for (const m of liste) {
-      const jour = this.libelleJour(new Date(m.createdAt));
-      const dernier = groupes[groupes.length - 1];
-      if (dernier && dernier.jour === jour) {
-        dernier.messages.push(m);
-      } else {
-        groupes.push({ jour, messages: [m] });
-      }
+    if (!this.courante || !contenu) {
+      return;
     }
-    return groupes;
-  }
-
-  private libelleJour(d: Date): string {
-    const aujourdhui = new Date();
-    const hier = new Date();
-    hier.setDate(hier.getDate() - 1);
-    if (this.memeJour(d, aujourdhui)) return 'Aujourd’hui';
-    if (this.memeJour(d, hier)) return 'Hier';
-    return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-  }
-
-  private memeJour(a: Date, b: Date): boolean {
-    return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+    this.envoi = true;
+    this.api.repondre(this.courante.id, contenu).subscribe({
+      next: () => {
+        this.envoi = false;
+        this.texte = '';
+        this.ouvrir(this.courante);
+      },
+      error: () => (this.envoi = false)
+    });
   }
 }

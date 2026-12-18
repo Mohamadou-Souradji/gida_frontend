@@ -11,6 +11,7 @@ import { AppelOffre, CandidatureAO } from '../../../shared/models/projet.model';
 @Component({
   selector: 'gj-appels-offres',
   template: `
+    <gj-accueil></gj-accueil>
     <div class="page-entete">
       <div>
         <h2>{{ 'Appels d’offres' | t }}</h2>

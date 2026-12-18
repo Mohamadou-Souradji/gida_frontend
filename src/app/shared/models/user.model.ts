@@ -54,6 +54,18 @@ export interface Compte {
   badges?: string[];
   /** Messages recus non lus (pastille Messagerie, RG-35). */
   messagesNonLus?: number;
+  /** Conditions generales (DC-07) : version en vigueur et acceptation a faire. */
+  cgVersionCourante?: string;
+  cgAAccepter?: boolean;
+  /** AP-02, AP-04 : photo ou logo, lieu, pays de residence, nom de l'espace, jauge. */
+  photoUrl?: string | null;
+  ville?: string | null;
+  quartier?: string | null;
+  paysResidence?: string | null;
+  espace?: string;
+  profilCompletPct?: number;
+  /** A13 : personne qui a cree le compte d'une organisation. */
+  nomResponsable?: string | null;
 }
 
 /** Utilisateur tel que renvoye par l'API (champs communs + champs du profil). */
@@ -89,4 +101,6 @@ export interface NotificationGj {
   contenu: string;
   lu: boolean;
   createdAt: string;
+  /** Ecran a ouvrir (RG-35) : /chantiers/{id}, /devis/{id}, /admin/kyc, /messagerie/{id}... */
+  lien?: string | null;
 }

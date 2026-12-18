@@ -22,6 +22,11 @@ const routes: Routes = [
   },
   { path: 'kyc', redirectTo: 'compte/kyc', pathMatch: 'full' },
   {
+    // Conditions generales lisibles avant l'inscription (DC-07).
+    path: 'conditions-generales',
+    loadComponent: () => import('./compte/pages/conditions.component').then(m => m.ConditionsComponent)
+  },
+  {
     path: 'admin',
     canActivate: [AuthGuard, AdminGuard],
     loadChildren: () => import('./admin/admin.module').then(m => m.AdminModule)

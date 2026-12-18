@@ -10,8 +10,11 @@ import { PropositionEtude } from '../../../shared/models/projet.model';
     <a class="retour-lien" routerLink="/client"><gj-icone nom="arrow-left" [taille]="16"></gj-icone>{{ 'Retour' | t }}</a>
     <div class="page-entete">
       <div>
-        <h2>{{ 'Propositions d’études' | t }}</h2>
-        <p>{{ 'Études reçues des ingénieurs et architectes, découpées en phases.' | t }}</p>
+        <h2>{{ 'Offres des ingénieurs' | t }}</h2>
+        <p>{{ 'Plans, études et suivi de chantier proposés par des ingénieurs et architectes, payés phase par phase.' | t }}</p>
+        <details class="aide-champ"><summary>{{ 'Que veulent dire esquisse, avant-projet, dossier d’exécution ?' | t }}</summary>
+          <p>{{ 'Esquisse : premières idées et plan simple. Avant-projet : plans cotés et estimation du coût. Dossier d’exécution : plans détaillés pour construire (structure, électricité, plomberie). Suivi de chantier : visites et avis sur chaque étape.' | t }}</p>
+        </details>
       </div>
     </div>
 
@@ -20,7 +23,7 @@ import { PropositionEtude } from '../../../shared/models/projet.model';
     <div class="etat-vide" *ngIf="charge && !propositions.length">
       <div class="etat-vide__icone"><gj-icone nom="file" [taille]="24"></gj-icone></div>
       <h3>{{ 'Aucun élément' | t }}</h3>
-      <p>{{ 'Les propositions d’études de vos projets apparaîtront ici.' | t }}</p>
+      <p>{{ 'Les offres des ingénieurs pour vos projets apparaîtront ici.' | t }}</p>
     </div>
 
     <article class="carte-section" *ngFor="let p of propositions">
@@ -30,6 +33,7 @@ import { PropositionEtude } from '../../../shared/models/projet.model';
           <div class="chips">
             <span class="chip"><gj-icone nom="briefcase"></gj-icone>{{ p.projet.titre }}</span>
             <span class="chip"><gj-icone nom="user"></gj-icone>{{ p.expert | nom }}</span>
+            <span class="chip" *ngIf="p.delai"><gj-icone nom="calendar"></gj-icone>{{ p.delai }}</span>
           </div>
         </div>
         <span [class]="p.statut | badge">{{ p.statut | libelle }}</span>
@@ -40,16 +44,17 @@ import { PropositionEtude } from '../../../shared/models/projet.model';
       <div class="tableau-carte">
         <table class="tableau-moderne">
           <thead>
-            <tr><th>{{ 'Phase' | t }}</th><th class="nombre">{{ 'Montant' | t }}</th></tr>
+            <tr><th>{{ 'Phase' | t }}</th><th>{{ 'Durée' | t }}</th><th class="nombre">{{ 'Montant' | t }}</th></tr>
           </thead>
           <tbody>
             <tr *ngFor="let ph of p.phases">
               <td><div class="jalon-titre"><span class="jalon-num">{{ ph.ordre }}</span><span>{{ ph.libelle }}</span></div></td>
+              <td>{{ ph.dureeJours ? (ph.dureeJours + ' ' + ('jours' | t)) : '-' }}</td>
               <td class="nombre">{{ ph.montantFcfa | fcfa }}</td>
             </tr>
           </tbody>
           <tfoot>
-            <tr><th>{{ 'Total' | t }}</th><th class="nombre">{{ p.montantTotalFcfa | fcfa }}</th></tr>
+            <tr><th>{{ 'Total' | t }}</th><th></th><th class="nombre">{{ p.montantTotalFcfa | fcfa }}</th></tr>
           </tfoot>
         </table>
       </div>
@@ -86,6 +91,12 @@ export class PropositionsComponent implements OnInit {
   }
 
   decider(p: PropositionEtude, decision: 'accepter' | 'refuser'): void {
+    const question = decision === 'accepter'
+      ? `Accepter l’offre « ${p.titre} » pour ${p.montantTotalFcfa.toLocaleString('fr-FR')} FCFA ? L’ingénieur sera prévenu.`
+      : `Refuser l’offre « ${p.titre} » ? L’ingénieur sera prévenu.`;
+    if (!confirm(question)) {
+      return;
+    }
     this.clientService.deciderProposition(p.id, decision).subscribe(() => {
       this.toast.succes(decision === 'accepter' ? 'Proposition acceptée.' : 'Proposition refusée.');
       this.charger();

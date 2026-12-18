@@ -33,7 +33,7 @@ export class MenuService {
     const profil = this.auth.getProfileType();
     const sections: SectionMenu[] = [];
     if (profil) {
-      sections.push({ titre: 'Mon espace', liens: ESPACE[profil] });
+      sections.push({ titre: ESPACE_NOM[profil], liens: ESPACE[profil] });
     }
     sections.push({
       titre: 'Échanges',
@@ -47,7 +47,7 @@ export class MenuService {
       { libelle: 'Vérification', icone: 'user-check', lien: '/compte/kyc' }
     ];
     if (profil && PROS.includes(profil)) {
-      compte.push({ libelle: 'Ma vitrine', icone: 'image', lien: '/compte/portfolio' });
+      compte.push({ libelle: 'Mes réalisations', icone: 'image', lien: '/compte/portfolio' });
     }
     sections.push({ titre: 'Compte', liens: compte });
     if (this.auth.estAdmin()) {
@@ -66,19 +66,25 @@ export class MenuService {
 
 const PROS: ProfileType[] = ['ARTISAN', 'ENTREPRISE_BTP', 'INGENIEUR_ARCHITECTE', 'FOURNISSEUR_MATERIAUX'];
 
+/** AP-07 : chaque espace porte son nom en tete. */
+const ESPACE_NOM: Record<ProfileType, string> = {
+  CLIENT_PARTICULIER: 'Espace Client', ARTISAN: 'Espace Artisan', ENTREPRISE_BTP: 'Espace Entreprise',
+  INGENIEUR_ARCHITECTE: 'Espace Ingénieur', FOURNISSEUR_MATERIAUX: 'Espace Fournisseur', ONG_INSTITUTION: 'Espace ONG'
+};
+
 const ESPACE: Record<ProfileType, LienMenu[]> = {
   CLIENT_PARTICULIER: [
     { libelle: 'Tableau de bord', icone: 'layout', lien: '/client', exact: true },
     { libelle: 'Nouveau projet', icone: 'plus', lien: '/client/projets/nouveau' },
     { libelle: 'Mes chantiers', icone: 'hard-hat', lien: '/client/chantiers' },
-    { libelle: 'Propositions d\'études', icone: 'file', lien: '/client/propositions' },
+    { libelle: 'Offres des ingénieurs', icone: 'file', lien: '/client/propositions' },
     { libelle: 'Trouver un prestataire', icone: 'search', lien: '/client/annuaire', query: { onglet: 'pros' } },
     { libelle: 'Matériaux', icone: 'package', lien: '/client/annuaire', query: { onglet: 'materiaux' } },
     { libelle: 'Mon profil', icone: 'user', lien: '/client/profil' }
   ],
   ARTISAN: [
     { libelle: 'Tableau de bord', icone: 'layout', lien: '/artisan', exact: true },
-    { libelle: 'Projets ouverts', icone: 'briefcase', lien: '/artisan/projets' },
+    { libelle: 'Projets près de chez moi', icone: 'briefcase', lien: '/artisan/projets' },
     { libelle: 'Mes devis', icone: 'clipboard', lien: '/artisan/devis' },
     { libelle: 'Mes chantiers', icone: 'hard-hat', lien: '/artisan/chantiers' },
     { libelle: 'Matériaux', icone: 'package', lien: '/artisan/annuaire', query: { onglet: 'materiaux' } },
@@ -86,15 +92,15 @@ const ESPACE: Record<ProfileType, LienMenu[]> = {
   ],
   ENTREPRISE_BTP: [
     { libelle: 'Appels d\'offres', icone: 'layout', lien: '/entreprise-btp', exact: true },
-    { libelle: 'Projets ouverts', icone: 'briefcase', lien: '/entreprise-btp/projets' },
-    { libelle: 'Mes devis', icone: 'clipboard', lien: '/entreprise-btp/devis' },
+    { libelle: 'Projets près de chez moi', icone: 'briefcase', lien: '/entreprise-btp/projets' },
+    { libelle: 'Mes offres', icone: 'clipboard', lien: '/entreprise-btp/devis' },
     { libelle: 'Mes chantiers', icone: 'hard-hat', lien: '/entreprise-btp/chantiers' },
     { libelle: 'Matériaux', icone: 'package', lien: '/entreprise-btp/annuaire', query: { onglet: 'materiaux' } },
     { libelle: 'Mon profil', icone: 'building', lien: '/entreprise-btp/profil' }
   ],
   INGENIEUR_ARCHITECTE: [
     { libelle: 'Mes propositions', icone: 'file', lien: '/expert', exact: true },
-    { libelle: 'Projets ouverts', icone: 'briefcase', lien: '/expert/projets' },
+    { libelle: 'Projets à étudier', icone: 'briefcase', lien: '/expert/projets' },
     { libelle: 'Chantiers suivis', icone: 'hard-hat', lien: '/expert/chantiers' },
     { libelle: 'Matériaux', icone: 'package', lien: '/expert/annuaire', query: { onglet: 'materiaux' } },
     { libelle: 'Mon profil', icone: 'user', lien: '/expert/profil' }

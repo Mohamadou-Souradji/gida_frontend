@@ -1,3 +1,4 @@
+import { ReferenceService } from '../../../core/services/reference.service';
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
 import { AuthService } from '../../../core/services/auth.service';
@@ -9,6 +10,7 @@ import { Produit } from '../../../shared/models/projet.model';
 @Component({
   selector: 'gj-catalogue',
   template: `
+    <gj-accueil></gj-accueil>
     <div class="page-entete">
       <div>
         <h2>{{ 'Mon catalogue' | t }}</h2>
@@ -29,7 +31,9 @@ import { Produit } from '../../../shared/models/projet.model';
           </div>
           <div class="champ-groupe">
             <label>{{ 'Catégorie' | t }}</label>
-            <input formControlName="categorie" placeholder="ciment, fer, bois…" />
+            <!-- A14 : categories de la liste du serveur (le serveur uniformise aussi l'ecriture) -->
+            <input formControlName="categorie" list="categories-gj" placeholder="Ciment, Fer, Bois…" />
+            <datalist id="categories-gj"><option *ngFor="let c of categories" [value]="c"></option></datalist>
           </div>
           <div class="champ-groupe">
             <label>{{ 'Unité' | t }}</label>
@@ -110,10 +114,13 @@ export class CatalogueComponent implements OnInit {
     actif: [true]
   });
 
-  constructor(private fb: FormBuilder, private supplierService: SupplierService, private auth: AuthService,
+  categories: string[] = [];
+
+  constructor(private fb: FormBuilder, private supplierService: SupplierService, private ref: ReferenceService, private auth: AuthService,
               private toast: ToastService) {}
 
   ngOnInit(): void {
+    this.ref.listes().subscribe(l => (this.categories = l.categoriesFournisseur.map(c => c.fr)));
     this.charger();
   }
 

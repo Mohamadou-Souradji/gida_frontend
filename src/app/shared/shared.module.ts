@@ -14,13 +14,15 @@ import { ChantiersListeComponent } from './components/chantiers-liste.component'
 import { ChantierDetailComponent } from './components/chantier-detail.component';
 import { ReclamationsComponent } from './components/reclamations.component';
 import { AnnuaireComponent } from './components/annuaire.component';
+import { DocumentsChantierComponent } from './components/documents-chantier.component';
+import { AccueilComponent } from './components/accueil.component';
 
 /** Elements partages par tous les modules de profil : pipes (traduction, FCFA...) et composants communs. */
 const DECLARATIONS = [
   TraductionPipe, FcfaPipe, FichierPipe, NomPipe, LibellePipe, BadgePipe,
   NotationFormComponent, MissionsComponent, ProjetsOuvertsComponent, ProfilFormComponent, IconeComponent,
   DevisPrestataireComponent, DevisProjetComponent, ChantiersListeComponent, ChantierDetailComponent,
-  ReclamationsComponent, AnnuaireComponent
+  ReclamationsComponent, AnnuaireComponent, DocumentsChantierComponent, AccueilComponent
 ];
 
 @NgModule({

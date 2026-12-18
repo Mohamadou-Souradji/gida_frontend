@@ -41,9 +41,9 @@ export class JwtInterceptor implements HttpInterceptor {
         if (err.status === 401 && !estAuth) {
           this.deconnexion();
         } else if (err.status === 0) {
-          this.toast.erreur('Serveur injoignable. Vérifiez votre connexion.');
+          this.toast.erreur('Pas de connexion internet. Vos informations sont gardées.');
         } else if (err.error?.erreur === 'KYC_INSUFFISANT') {
-          this.toast.erreur(`Niveau de vérification insuffisant (requis : ${libelleKyc(err.error.niveauRequis)}). Complétez votre profil ou votre KYC.`);
+          this.toast.erreur(`Niveau de vérification insuffisant (requis : ${libelleKyc(err.error.niveauRequis)}). Complétez votre profil ou faites vérifier votre pièce d’identité.`);
         } else {
           this.toast.erreur(err.error?.message ?? `Erreur ${err.status}`);
         }

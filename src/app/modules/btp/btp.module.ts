@@ -6,7 +6,6 @@ import { DevisPrestataireComponent } from '../../shared/components/devis-prestat
 import { ChantiersListeComponent } from '../../shared/components/chantiers-liste.component';
 import { ChantierDetailComponent } from '../../shared/components/chantier-detail.component';
 
-import { MissionsComponent } from '../../shared/components/missions.component';
 import { ProjetsOuvertsComponent } from '../../shared/components/projets-ouverts.component';
 import { AppelsOffresComponent } from './pages/appels-offres.component';
 import { BtpProfilComponent } from './pages/profil.component';
@@ -18,7 +17,7 @@ import { BtpProfilComponent } from './pages/profil.component';
     SharedModule,
     RouterModule.forChild([
       { path: '', component: AppelsOffresComponent },
-      { path: 'missions', component: MissionsComponent },
+      { path: 'missions', redirectTo: 'chantiers' },
       { path: 'projets', component: ProjetsOuvertsComponent },
       { path: 'devis', component: DevisPrestataireComponent },
       { path: 'devis/nouveau/:projetId', component: DevisPrestataireComponent },

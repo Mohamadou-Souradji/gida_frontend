@@ -4,7 +4,7 @@ import { Observable, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { EscrowTransaction } from '../../shared/models/escrow.model';
 import {
-  AppelOffreLigne, AvisLigne, ChantierResume, DevisResume, MessageLigne, ProduitLigne, PropositionResume,
+  AppelOffreLigne, AvisLigne, KycHistorique, ChantierResume, DevisResume, MessageLigne, ProduitLigne, PropositionResume,
   ReclamationVueAdmin, UtilisateurFiche, UtilisateurLigne,
   MembreEquipe, MoiAdmin, PageAdmin, PermissionAdmin, ProjetDetail, ProjetLigne, RetraitLigne,
   RoleAdmin, TableauDeBord, TransactionDetail, TransactionLigne
@@ -64,6 +64,10 @@ export class AdminService {
   // ---- KYC
   kycEnAttente(): Observable<any[]> {
     return this.http.get<any[]>(`${this.base}/kyc/en-attente`);
+  }
+
+  historiqueKyc(f: { statut?: string; profil?: string; traitePar?: string; q?: string; page?: number; taille?: number }): Observable<KycHistorique> {
+    return this.http.get<KycHistorique>(`${this.base}/kyc/historique`, { params: params(f) });
   }
 
   approuverKyc(id: string): Observable<unknown> {

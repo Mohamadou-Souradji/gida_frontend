@@ -9,9 +9,10 @@ import { Projet, PropositionEtude } from '../../../shared/models/projet.model';
 @Component({
   selector: 'gj-propositions',
   template: `
+    <gj-accueil></gj-accueil>
     <div class="page-entete">
       <div>
-        <h2>{{ 'Propositions d’études' | t }}</h2>
+        <h2>{{ 'Mes offres d’études' | t }}</h2>
         <p>{{ 'Créez vos propositions par phases, puis envoyez-les au client.' | t }}</p>
       </div>
     </div>
@@ -33,6 +34,10 @@ import { Projet, PropositionEtude } from '../../../shared/models/projet.model';
             <label>{{ 'Titre' | t }}</label>
             <input formControlName="titre" placeholder="Étude structure R+2" />
           </div>
+          <div class="champ-groupe">
+            <label>{{ 'Délai total' | t }}</label>
+            <input formControlName="delai" [placeholder]="'Ex : 6 semaines' | t" />
+          </div>
           <div class="champ-groupe champ-large">
             <label>{{ 'Description' | t }}</label>
             <textarea formControlName="description"></textarea>
@@ -50,8 +55,9 @@ import { Projet, PropositionEtude } from '../../../shared/models/projet.model';
         <div formArrayName="phases" class="jalons-liste">
           <div class="jalon-ligne" *ngFor="let ph of phases.controls; let i = index" [formGroupName]="i">
             <span class="jalon-num">{{ i + 1 }}</span>
-            <input formControlName="libelle" placeholder="Esquisse, APS, APD, DCE…" />
+            <input formControlName="libelle" [placeholder]="'Esquisse, avant-projet, dossier d’exécution, suivi de chantier…' | t" />
             <input type="number" formControlName="montantFcfa" [placeholder]="'Montant FCFA' | t" />
+            <input type="number" formControlName="dureeJours" [placeholder]="'Jours' | t" />
             <button type="button" class="bouton-action bouton-action--discret" (click)="phases.removeAt(i)"
                     [disabled]="phases.length === 1" [attr.aria-label]="'Supprimer la phase' | t" [title]="'Supprimer la phase' | t">
               <gj-icone nom="trash" [taille]="15"></gj-icone>
@@ -90,7 +96,7 @@ import { Projet, PropositionEtude } from '../../../shared/models/projet.model';
         </div>
         <div class="actions">
           <span [class]="p.statut | badge">{{ p.statut | libelle }}</span>
-          <button type="button" *ngIf="p.statut === 'BROUILLON'" (click)="envoyer(p.id)">
+          <button type="button" *ngIf="p.statut === 'BROUILLON'" [disabled]="envoiId === p.id" (click)="envoyer(p.id)">
             <gj-icone nom="send" [taille]="16"></gj-icone>{{ 'Envoyer au client' | t }}
           </button>
         </div>
@@ -102,11 +108,15 @@ export class PropositionsComponent implements OnInit {
   propositions: PropositionEtude[] = [];
   projets: Projet[] = [];
   envoi = false;
+  envoiId = '';
+  /** Cle d'envoi : un double appui ne cree qu'une proposition (DV-05, RG-20). */
+  private cleEnvoi = Date.now() + '-' + Math.random().toString(36).slice(2);
 
   form = this.fb.nonNullable.group({
     projetId: ['', Validators.required],
     titre: ['', Validators.required],
     description: [''],
+    delai: ['', Validators.maxLength(80)],
     phases: this.fb.array([this.nouvellePhase('Esquisse')])
   });
 
@@ -126,7 +136,8 @@ export class PropositionsComponent implements OnInit {
     return this.fb.nonNullable.group({
       libelle: [libelle, Validators.required],
       description: [''],
-      montantFcfa: [0, [Validators.required, Validators.min(1)]]
+      montantFcfa: [0, [Validators.required, Validators.min(1)]],
+      dureeJours: [null as number | null, Validators.min(1)]
     });
   }
 
@@ -144,8 +155,12 @@ export class PropositionsComponent implements OnInit {
 
   creer(): void {
     this.envoi = true;
-    this.expertService.creerProposition(this.form.getRawValue()).subscribe({
+    const v = this.form.getRawValue();
+    const corps = { ...v, cleEnvoi: this.cleEnvoi,
+      phases: v.phases.map(p => ({ ...p, dureeJours: p.dureeJours ? Number(p.dureeJours) : undefined })) };
+    this.expertService.creerProposition(corps as any).subscribe({
       next: () => {
+        this.cleEnvoi = Date.now() + '-' + Math.random().toString(36).slice(2);
         this.toast.succes('Proposition créée en brouillon.');
         this.form.reset();
         this.phases.clear();
@@ -158,9 +173,14 @@ export class PropositionsComponent implements OnInit {
   }
 
   envoyer(id: string): void {
-    this.expertService.envoyerProposition(id).subscribe(() => {
-      this.toast.succes('Proposition envoyée au client.');
-      this.charger();
+    this.envoiId = id;
+    this.expertService.envoyerProposition(id).subscribe({
+      next: () => {
+        this.envoiId = '';
+        this.toast.succes('Proposition envoyée au client.');
+        this.charger();
+      },
+      error: () => (this.envoiId = '')
     });
   }
 }

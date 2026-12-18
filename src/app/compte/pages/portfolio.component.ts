@@ -9,7 +9,7 @@ import { ToastService } from '../../core/services/toast.service';
   template: `
     <div class="page-entete">
       <div>
-        <h2>{{ 'Portfolio' | t }}</h2>
+        <h2>{{ 'Mes réalisations' | t }}</h2>
         <p>{{ 'Vos réalisations, visibles par les clients qui vous consultent.' | t }}</p>
       </div>
     </div>
@@ -26,7 +26,7 @@ import { ToastService } from '../../core/services/toast.service';
           </div>
           <div class="champ-groupe">
             <label>{{ 'Photo' | t }}</label>
-            <input class="champ-fichier" type="file" accept="image/*" (change)="choisir($event)" />
+            <input #champPhoto class="champ-fichier" type="file" accept="image/*" (change)="choisir($event)" />
           </div>
           <div class="champ-groupe champ-large">
             <label>{{ 'Description' | t }}</label>
@@ -87,6 +87,11 @@ export class PortfolioComponent implements OnInit {
       this.toast.succes('Réalisation ajoutée.');
       this.form.reset();
       this.photoUrl = '';
+      // A11 : le champ photo est vide apres l'ajout.
+      const champ = document.querySelector<HTMLInputElement>('input.champ-fichier');
+      if (champ) {
+        champ.value = '';
+      }
       this.charger();
     });
   }

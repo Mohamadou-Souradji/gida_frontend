@@ -224,3 +224,12 @@ export interface ReclamationVueAdmin {
   reclamation: any; chantierTitre: string; auteurNom: string; jeSuisLAuteur: boolean; peutRetirer: boolean;
   encadre: Record<string, string>;
 }
+
+/** Historique des verifications (GET /api/admin/kyc/historique). */
+export interface KycLigne {
+  id: string; utilisateur: Personne; profileType: string; niveauVise: string; typeDocument: string;
+  documentUrl: string | null; statut: 'EN_ATTENTE' | 'APPROUVE' | 'REJETE' | 'DECISION_EQUIPE'; commentaire: string | null;
+  soumisLe: string; traiteLe: string | null; traitePar: Personne | null; traiteParRole: string | null;
+}
+export interface DecisionsMembre { membre: Personne; role: string; approuves: number; refuses: number; decisionsDirectes: number; }
+export interface KycHistorique { page: PageAdmin<KycLigne>; parStatut: Record<string, number>; parMembre: DecisionsMembre[]; }

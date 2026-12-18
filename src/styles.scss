@@ -858,7 +858,8 @@ button.btn-success:disabled, button.btn-warning:disabled, button.btn-danger:disa
 }
 .side a:hover { text-decoration: none; }
 .side__marque { display: flex; align-items: center; gap: 10px; padding: 2px 8px; color: #fff; }
-.side__logo { width: 38px; height: 38px; border-radius: 10px; object-fit: cover; background: #fff; }
+.side__logo { width: 42px; height: 42px; object-fit: contain; }
+.side__jari { color: var(--gj-gold); }
 .side__marque strong { display: block; font-size: 17px; letter-spacing: .2px; }
 .side__marque small { display: block; font-size: 12px; color: var(--gj-gold); }
 
@@ -995,3 +996,12 @@ gj-icone { display: inline-flex; vertical-align: middle; }
 .liste-simple .badge, .liste-simple .bouton-action { flex: none; }
 .chiffres { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .chiffre strong { font-size: 18px; }
+.notif--lien { cursor: pointer; }
+.notif--lien:hover { border-color: var(--gj-blue); background: #f8fafd; }
+.notif__fleche { color: var(--gj-text-muted); flex: none; }
+
+/* AP-04 : photo de profil dans le menu */
+.side__avatar--photo { object-fit: cover; padding: 0; }
+.bandeau-cg { margin-bottom: 14px; }
+.bandeau-cg a { font-weight: 700; margin-left: 6px; }
+.alerte--douce { background: #fff7e6; border-left-color: var(--gj-gold); color: #7a5410; }

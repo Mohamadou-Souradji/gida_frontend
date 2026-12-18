@@ -18,14 +18,23 @@ export interface Jalon {
   valideLe?: string;
 }
 
+export type ProjetStatut = 'BROUILLON' | 'PUBLIE' | 'PRESTATAIRE_CHOISI' | 'TERMINE' | 'RETIRE';
+
 export interface Projet {
   id: string;
   titre: string;
   description?: string;
   typeProjet?: string;
   localisation?: string;
+  ville?: string;
+  quartier?: string;
+  delaiSouhaite?: string;
+  photos?: string[];
   budgetEstimeFcfa?: number;
   publie: boolean;
+  statut?: ProjetStatut;
+  clientResume?: string;
+  modifieLe?: string;
   client?: Utilisateur;
   jalons: Jalon[];
   createdAt?: string;
@@ -43,6 +52,7 @@ export interface PhaseEtude {
   libelle: string;
   description?: string;
   montantFcfa: number;
+  dureeJours?: number;
 }
 
 export interface PropositionEtude {
@@ -50,7 +60,8 @@ export interface PropositionEtude {
   titre: string;
   description?: string;
   montantTotalFcfa: number;
-  statut: 'BROUILLON' | 'ENVOYEE' | 'ACCEPTEE' | 'REFUSEE';
+  statut: 'BROUILLON' | 'ENVOYEE' | 'ACCEPTEE' | 'REFUSEE' | 'REMPLACEE' | 'RETIREE';
+  delai?: string;
   phases: PhaseEtude[];
   projet: Projet;
   expert: Utilisateur;

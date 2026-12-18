@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { I18nService } from './i18n.service';
 
 export interface Toast {
   id: number;
@@ -11,6 +12,8 @@ export interface Toast {
 export class ToastService {
   toasts: Toast[] = [];
   private compteur = 0;
+
+  constructor(private i18n: I18nService) {}
 
   succes(texte: string): void {
     this.ajouter(texte, 'succes');
@@ -29,6 +32,8 @@ export class ToastService {
   }
 
   private ajouter(texte: string, type: Toast['type'], duree = 4000): void {
+    // LG-01 : les messages courts sont traduits comme le reste de l'interface.
+    texte = this.i18n.t(texte);
     const id = ++this.compteur;
     this.toasts = [...this.toasts, { id, texte, type }];
     setTimeout(() => this.fermer(id), duree);

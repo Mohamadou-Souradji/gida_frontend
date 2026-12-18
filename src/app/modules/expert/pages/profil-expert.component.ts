@@ -35,7 +35,7 @@ import { ChampProfil } from '../../../shared/components/profil-form.component';
     <p class="aide info-documents">
       <gj-icone nom="info" [taille]="16"></gj-icone>
       {{ 'Diplôme et agrément ministériel : à téléverser dans' | t }}
-      <a routerLink="/compte/kyc">{{ 'Vérification KYC' | t }}</a>
+      <a routerLink="/compte/kyc">{{ 'Vérification' | t }}</a>
       ({{ 'documents professionnels' | t }}).
     </p>
   `

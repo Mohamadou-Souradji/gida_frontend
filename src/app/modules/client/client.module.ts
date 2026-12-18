@@ -27,6 +27,7 @@ import { PropositionsComponent } from './pages/propositions.component';
         data: { kycMinimum: 'NIVEAU_2_IDENTITE_DECLAREE' }
       },
       { path: 'projets/:id', component: ProjetDetailComponent },
+      { path: 'projets/:id/modifier', component: ProjetFormComponent },
       { path: 'propositions', component: PropositionsComponent },
       { path: 'chantiers', component: ChantiersListeComponent },
       { path: 'chantiers/:id', component: ChantierDetailComponent },

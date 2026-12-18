@@ -20,15 +20,16 @@ import { LienMenu, MenuService, SectionMenu } from './core/services/menu.service
       <div class="app" [class.app--menu-ouvert]="menuOuvert">
         <aside class="side" aria-label="Menu principal">
           <a class="side__marque" [routerLink]="authService.accueil()">
-            <img src="assets/logo-gida-jari.jpeg" alt="" class="side__logo" />
+            <img src="assets/logo-symbole-fond-fonce.svg" alt="" class="side__logo" />
             <span>
-              <strong>Gida Jari</strong>
-              <small>{{ 'La maison de demain' | t }}</small>
+              <strong>Gida <span class="side__jari">Jari</span></strong>
+              <small>{{ 'Construire en confiance' | t }}</small>
             </span>
           </a>
 
           <a class="side__moi" routerLink="/compte">
-            <span class="side__avatar">{{ initiales() }}</span>
+            <img *ngIf="authService.compte?.photoUrl as ph" class="side__avatar side__avatar--photo" [src]="ph | fichier" alt="" />
+            <span *ngIf="!authService.compte?.photoUrl" class="side__avatar">{{ initiales() }}</span>
             <span class="side__moi-texte">
               <strong>{{ authService.compte?.nom || ('Mon compte' | t) }}</strong>
               <small>{{ authService.getProfileType() | libelle }}</small>
@@ -80,6 +81,12 @@ import { LienMenu, MenuService, SectionMenu } from './core/services/menu.service
             </div>
           </header>
           <main class="contenu" [class.contenu--large]="router.url.startsWith('/admin')">
+            <!-- DC-07 : nouvelle version des conditions generales a accepter -->
+            <div class="alerte bandeau-cg" *ngIf="authService.compte?.cgAAccepter && !router.url.startsWith('/compte/conditions')">
+              {{ 'Lisez et acceptez les conditions générales' | t }} ({{ 'version' | t }} {{ authService.compte?.cgVersionCourante }}) :
+              {{ 'elles sont nécessaires pour signer un contrat.' | t }}
+              <a routerLink="/compte/conditions" [queryParams]="{ retour: router.url }">{{ 'Les lire' | t }}</a>
+            </div>
             <router-outlet></router-outlet>
           </main>
         </div>

@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ApiService } from '../../core/services/api.service';
+import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { NotificationGj } from '../../shared/models/user.model';
 
@@ -23,13 +24,15 @@ import { NotificationGj } from '../../shared/models/user.model';
     </div>
 
     <ul class="liste-notifs" *ngIf="notifications.length">
-      <li *ngFor="let n of notifications" [class.non-lue]="!n.lu" class="notif">
+      <li *ngFor="let n of notifications" [class.non-lue]="!n.lu" class="notif" [class.notif--lien]="!!n.lien"
+          (click)="ouvrir(n)" (keydown.enter)="ouvrir(n)" [attr.tabindex]="n.lien ? 0 : null" [attr.role]="n.lien ? 'link' : null">
         <span class="notif__icone"><gj-icone nom="bell" [taille]="18"></gj-icone></span>
         <div class="notif__corps">
           <strong>{{ n.titre }}</strong>
           <span>{{ n.contenu }}</span>
         </div>
         <time class="notif__date">{{ n.createdAt | date: 'dd/MM/yyyy HH:mm' }}</time>
+        <gj-icone *ngIf="n.lien" nom="chevron-right" [taille]="16" class="notif__fleche"></gj-icone>
       </li>
     </ul>
   `
@@ -38,7 +41,39 @@ export class NotificationsComponent implements OnInit {
   notifications: NotificationGj[] = [];
   charge = false;
 
-  constructor(private api: ApiService, private auth: AuthService) {}
+  constructor(private api: ApiService, private auth: AuthService, private router: Router) {}
+
+  /** Ouvre l'ecran indique par la notification, traduit selon le profil (RG-35). */
+  ouvrir(n: NotificationGj): void {
+    const cible = this.traduire(n.lien);
+    if (cible) {
+      this.router.navigateByUrl(cible);
+    }
+  }
+
+  private traduire(lien?: string | null): string | null {
+    if (!lien) {
+      return null;
+    }
+    if (lien.startsWith('/admin') || lien.startsWith('/compte')) {
+      return lien;
+    }
+    const base = this.auth.accueil();
+    const profil = this.auth.getProfileType();
+    const [, type, id] = lien.split('/');
+    switch (type) {
+      case 'notifications': return '/compte/notifications';
+      case 'messagerie': return id ? `/compte/messagerie?conversation=${id}` : '/compte/messagerie';
+      case 'chantiers': return id ? `${base}/chantiers/${id}` : `${base}/chantiers`;
+      case 'reclamations': return `${base}/chantiers`;
+      case 'projets': return profil === 'CLIENT_PARTICULIER' && id ? `/client/projets/${id}` : `${base}/projets`;
+      case 'devis': return profil === 'CLIENT_PARTICULIER' ? '/client' : `${base}/devis`;
+      case 'propositions': return profil === 'CLIENT_PARTICULIER' ? '/client/propositions' : base;
+      case 'catalogue': return '/fournisseur';
+      case 'appels-offres': return base;
+      default: return base;
+    }
+  }
 
   ngOnInit(): void {
     this.api.notifications().subscribe(res => {

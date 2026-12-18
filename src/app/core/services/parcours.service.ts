@@ -24,6 +24,8 @@ export interface DevisRequest {
   message?: string;
   validiteJours?: number;
   cleEnvoi?: string;
+  avanceMateriauxFcfa?: number;
+  avanceMainOeuvreFcfa?: number;
 }
 
 /** Corps de POST /api/chantiers/{id}/reclamations (ReclamationRequest). */
@@ -126,6 +128,13 @@ export class ParcoursService {
     if (filtres.verifie) { p.set('verifie', 'true'); }
     if (filtres.disponible) { p.set('disponible', 'true'); }
     return this.http.get(`${this.api}/prestataires?${p.toString()}`);
+  }
+  /** Client : inviter un professionnel a repondre sur un projet publie (RG-45). Renvoie la conversation. */
+  demanderDevis(projetId: string, prestataireId: string, message?: string): Observable<any> {
+    return this.http.post(`${this.api}/clients/projets/${projetId}/demander-devis`, { prestataireId, message });
+  }
+  mesProjetsClient(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.api}/clients/projets`);
   }
   prestataire(id: string): Observable<unknown> {
     return this.http.get(`${this.api}/prestataires/${id}`);

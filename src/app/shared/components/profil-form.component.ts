@@ -4,12 +4,15 @@ import { FormControl, FormGroup } from '@angular/forms';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/services/auth.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ReferenceService, Valeur } from '../../core/services/reference.service';
 
 export interface ChampProfil {
   cle: string;
   libelle: string;
   type?: 'text' | 'number' | 'select' | 'image';
   options?: string[];
+  /** Liste servie par l'API (AN-04) : la valeur enregistree est le libelle francais. */
+  liste?: 'corpsDeMetier' | 'specialitesEntreprise' | 'categoriesFournisseur' | 'secteursOng' | 'typesProjet';
   /** Champ exige pour le niveau KYC 2 (identite declaree). */
   requis?: boolean;
   aide?: string;
@@ -25,7 +28,7 @@ export interface ChampProfil {
     <div class="page-entete">
       <div>
         <h2>{{ 'Mon profil' | t }}</h2>
-        <p>Les champs marqués * constituent votre identité déclarée (KYC niveau 2) : ils débloquent la publication et la mise en relation.</p>
+        <p>{{ 'Les champs marqués * sont nécessaires pour publier un projet ou répondre à un client.' | t }}</p>
       </div>
     </div>
 
@@ -40,7 +43,7 @@ export interface ChampProfil {
                 <label [for]="c.cle">{{ c.libelle | t }}<span *ngIf="c.requis" class="requis"> *</span></label>
 
                 <select *ngIf="c.type === 'select'" [id]="c.cle" [formControlName]="c.cle">
-                  <option *ngFor="let o of c.options" [value]="o">{{ o }}</option>
+                  <option *ngFor="let o of c.options" [value]="o">{{ libellesListe[o] || o }}</option>
                 </select>
 
                 <ng-container *ngIf="c.type === 'image'">
@@ -63,32 +66,40 @@ export interface ChampProfil {
       </section>
 
       <aside class="carte-section">
+        <!-- VC-01 : une seule echelle, appelee « Vérification », en trois badges -->
         <div class="carte-section__entete">
-          <h3><gj-icone nom="shield"></gj-icone>{{ 'Niveau KYC' | t }}</h3>
-          <span class="badge badge-info">{{ auth.getKycLevel() | libelle }}</span>
+          <h3><gj-icone nom="shield"></gj-icone>{{ 'Vérification' | t }}</h3>
         </div>
-        <div class="kyc-niveaux" [attr.aria-label]="'Niveau ' + niveau + ' sur 6'">
-          <span *ngFor="let i of niveaux" class="kyc-niveaux__segment" [class.atteint]="i <= niveau"></span>
-        </div>
-        <p class="aide-champ">{{ niveau }} / 6</p>
+        <ul class="verif-badges">
+          <li *ngFor="let b of badgesVerification" [class.atteint]="(auth.compte?.badges ?? []).includes(b)">
+            <gj-icone [nom]="(auth.compte?.badges ?? []).includes(b) ? 'check' : 'clock'" [taille]="16"></gj-icone>{{ b | libelle }}
+          </li>
+        </ul>
         <div class="liens-rapides">
-          <a routerLink="/compte/kyc"><gj-icone nom="user-check"></gj-icone>{{ 'Vérification KYC' | t }}<gj-icone nom="arrow-right" [taille]="16"></gj-icone></a>
-          <a routerLink="/compte/portfolio"><gj-icone nom="briefcase"></gj-icone>{{ 'Portfolio' | t }}<gj-icone nom="arrow-right" [taille]="16"></gj-icone></a>
+          <a routerLink="/compte/kyc"><gj-icone nom="user-check"></gj-icone>{{ 'Faire vérifier un document' | t }}<gj-icone nom="arrow-right" [taille]="16"></gj-icone></a>
+          <a routerLink="/compte/portfolio" *ngIf="ressource !== 'clients'"><gj-icone nom="briefcase"></gj-icone>{{ 'Mes réalisations' | t }}<gj-icone nom="arrow-right" [taille]="16"></gj-icone></a>
         </div>
       </aside>
     </div>
-  `
+  `,
+  styles: [`.verif-badges { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+    .verif-badges li { display: flex; gap: 8px; align-items: center; color: var(--gj-text-muted); }
+    .verif-badges li.atteint { color: var(--gj-green); font-weight: 600; }`]
 })
 export class ProfilFormComponent implements OnInit {
   @Input({ required: true }) ressource!: string;
   @Input({ required: true }) champs!: ChampProfil[];
 
   form = new FormGroup<Record<string, FormControl>>({});
-  niveaux = [1, 2, 3, 4, 5, 6];
+  badgesVerification = ['TELEPHONE_VERIFIE', 'IDENTITE_VERIFIEE', 'PROFESSIONNEL_VERIFIE'];
   charge = false;
   envoi = false;
 
-  constructor(private http: HttpClient, public auth: AuthService, private toast: ToastService) {}
+  /** Libelle affiche (haoussa si besoin) pour une valeur de liste. */
+  libellesListe: Record<string, string> = {};
+
+  constructor(private http: HttpClient, public auth: AuthService, private toast: ToastService,
+              private ref: ReferenceService) {}
 
   /** Niveau KYC numerique (0 a 6) extrait du code, pour la barre de progression. */
   get niveau(): number {
@@ -102,6 +113,13 @@ export class ProfilFormComponent implements OnInit {
 
   ngOnInit(): void {
     this.champs.forEach(c => this.form.addControl(c.cle, new FormControl(null)));
+    if (this.champs.some(c => c.liste)) {
+      this.ref.listes().subscribe(l => this.champs.filter(c => c.liste).forEach(c => {
+        const valeurs = (l as any)[c.liste!] as Valeur[];
+        c.options = valeurs.map(v => v.fr);
+        valeurs.forEach(v => (this.libellesListe[v.fr] = this.ref.libelle(v)));
+      }));
+    }
     this.http.get<Record<string, unknown>>(this.url).subscribe(p => {
       this.form.patchValue(p);
       this.charge = true;
@@ -127,7 +145,7 @@ export class ProfilFormComponent implements OnInit {
         this.envoi = false;
         this.auth.rafraichirCompte().subscribe();
         this.toast.succes(manquants.length
-          ? 'Profil enregistré. Complétez les champs * pour atteindre le niveau KYC 2.'
+          ? 'Profil enregistré. Complétez les champs * pour pouvoir publier ou répondre.'
           : 'Profil enregistré.');
       },
       error: () => (this.envoi = false)

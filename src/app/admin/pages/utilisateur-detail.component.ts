@@ -133,11 +133,15 @@ type Action = 'suspendre' | 'reactiver' | 'profil' | 'niveau' | 'mdp' | 'message
           </ul>
         </section>
         <section class="carte" *ngIf="f.documents.length">
-          <h3><gj-icone nom="user-check"></gj-icone>{{ 'Documents de vérification' | t }}</h3>
+          <h3><gj-icone nom="user-check"></gj-icone>{{ 'Vérifications' | t }}</h3>
           <ul class="liste-simple">
             <li *ngFor="let d of f.documents">
               <span>{{ d.typeDocument }} · {{ d.niveauVise | libelle }}<br />
-                <a [href]="d.documentUrl | fichier" target="_blank" rel="noopener">{{ 'Voir le document' | t }}</a></span>
+                <small class="sous-texte">{{ 'envoyé le' | t }} {{ d.soumisLe | date: 'dd/MM/yyyy HH:mm' }}</small>
+                <small class="sous-texte" *ngIf="d.traitePar"><br /><strong>{{ (d.statut === 'REJETE' ? 'Refusé par' : 'Validé par') | t }} {{ d.traitePar.nom }}</strong>
+                  ({{ d.traiteParRole | libelle }}) {{ 'le' | t }} {{ d.traiteLe | date: 'dd/MM/yyyy HH:mm' }}</small>
+                <small class="sous-texte" *ngIf="d.commentaire"><br />{{ d.commentaire }}</small>
+                <a *ngIf="d.documentUrl" [href]="d.documentUrl | fichier" target="_blank" rel="noopener"><br />{{ 'Voir le document' | t }}</a></span>
               <span [class]="d.statut | badge">{{ d.statut | libelle }}</span>
             </li>
           </ul>

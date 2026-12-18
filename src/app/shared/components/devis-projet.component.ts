@@ -1,67 +1,122 @@
-import { Component, Input, OnChanges } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 import { ParcoursService } from '../../core/services/parcours.service';
 import { ToastService } from '../../core/services/toast.service';
 
 /**
- * Client : comparer les devis recus pour un projet, puis en accepter un (PA-5).
- * Le prestataire doit ensuite confirmer ; le chantier se cree a la confirmation (RG-17, RG-18).
+ * « Devis reçus » d'un projet (DV-01, DV-02, DV-04) : comparaison côte à côte, avance demandée
+ * et son remboursement étape par étape (R-10), récapitulatif avant « Accepter ce devis ».
+ * Le prestataire doit ensuite confirmer ; le chantier et le contrat naissent à sa confirmation (R-01).
  */
 @Component({
   selector: 'gj-devis-projet',
   template: `
-    <section class="carte-section" *ngIf="devis.length || charge">
+    <section class="carte-section" *ngIf="charge">
       <div class="carte-section__entete">
-        <h3>{{ 'Devis reçus' | t }}</h3>
+        <h3><gj-icone nom="clipboard"></gj-icone>{{ 'Devis reçus' | t }} ({{ visibles().length }})</h3>
       </div>
-      <div class="etat-vide" *ngIf="charge && !devis.length"><p>{{ 'Aucun devis pour le moment.' | t }}</p></div>
+      <div class="etat-vide" *ngIf="!visibles().length"><p>{{ 'Aucun devis pour le moment. Vous serez prévenu à chaque nouveau devis.' | t }}</p></div>
 
-      <article class="devis" *ngFor="let d of devis">
-        <header class="carte-section__entete">
-          <div>
-            <strong>{{ d.prestataire?.nom || ('Prestataire' | t) }}</strong>
-            <div class="chips">
-              <span class="chip" *ngIf="d.libelleNote">{{ d.libelleNote }}</span>
-              <span class="chip" *ngIf="d.noteMoyenne">{{ d.noteMoyenne | number: '1.1-1' }} / 5 · {{ d.nombreAvis }} {{ 'avis' | t }}</span>
+      <!-- Recapitulatif avant acceptation (DV-02) -->
+      <div class="recapitulatif" *ngIf="recap as d">
+        <h4>{{ 'Vous allez accepter ce devis' | t }}</h4>
+        <ul>
+          <li>{{ 'Prestataire' | t }} : <strong>{{ d.prestataire?.nom }}</strong></li>
+          <li>{{ 'Prix total' | t }} : <strong>{{ d.devis.montantTotalFcfa | fcfa }}</strong> {{ 'en' | t }} {{ d.devis.etapes.length }} {{ 'étapes' | t }}</li>
+          <li>{{ 'Délai' | t }} : <strong>{{ d.devis.delai }}</strong></li>
+          <li *ngIf="d.avance?.avanceFcfa">{{ 'Avance de démarrage' | t }} : <strong>{{ d.avance.avanceFcfa | fcfa }}</strong> ({{ d.avance.pourcentage }} %),
+            {{ 'remboursée petit à petit sur chaque étape' | t }}</li>
+        </ul>
+        <p class="aide-champ">{{ 'Ensuite : le prestataire confirme sous 48 heures, le contrat est généré, vous le lisez et l’acceptez tous les deux, puis vous déposez l’argent de la première étape. Rien n’est versé sans votre validation.' | t }}</p>
+        <div class="actions actions--fin">
+          <button type="button" class="btn-secondaire" (click)="recap = null">{{ 'Revenir' | t }}</button>
+          <button type="button" class="btn-success" [disabled]="envoi" (click)="accepter(d)">{{ 'Je confirme : accepter ce devis' | t }}</button>
+        </div>
+      </div>
+
+      <div class="devis-grille">
+        <article class="devis-carte" *ngFor="let d of visibles()" [class.devis-carte--choisi]="d.devis.statut === 'ACCEPTE_EN_ATTENTE' || d.devis.statut === 'CONFIRME'">
+          <header>
+            <div>
+              <strong>{{ d.prestataire?.nom || ('Prestataire' | t) }}</strong>
+              <div class="aide-champ">{{ d.prestataire?.profileType | libelle }}</div>
             </div>
+            <span [class]="d.devis.statut | badge">{{ d.devis.statut | libelle }}</span>
+          </header>
+          <div class="chips">
+            <span class="chip" *ngFor="let b of d.prestataire?.badges">{{ b | libelle }}</span>
+            <span class="chip"><gj-icone nom="star" [taille]="14"></gj-icone>{{ d.libelleNote }}</span>
           </div>
-          <span [class]="d.devis.statut | badge">{{ d.devis.statut | libelle }}</span>
-        </header>
 
-        <div class="tableau-carte">
-          <table class="tableau-moderne">
-            <thead><tr><th>{{ 'Étape' | t }}</th><th>{{ 'Délai' | t }}</th><th class="nombre">{{ 'Montant' | t }}</th></tr></thead>
+          <div class="devis-carte__total">
+            <span>{{ 'Total' | t }}</span><strong>{{ d.devis.montantTotalFcfa | fcfa }}</strong>
+          </div>
+          <p class="alerte alerte--douce" *ngIf="d.depasseBudgetFcfa">{{ 'Au-dessus de votre budget indicatif de' | t }} {{ d.depasseBudgetFcfa | fcfa }}.</p>
+          <div class="devis-carte__ligne"><span>{{ 'Délai' | t }}</span><span>{{ d.devis.delai }}</span></div>
+          <div class="devis-carte__ligne" *ngIf="d.avance?.avanceFcfa; else sansAvance">
+            <span>{{ 'Avance de démarrage' | t }}</span><span>{{ d.avance.avanceFcfa | fcfa }} ({{ d.avance.pourcentage }} %)</span>
+          </div>
+          <ng-template #sansAvance><div class="devis-carte__ligne"><span>{{ 'Avance de démarrage' | t }}</span><span>{{ 'Aucune' | t }}</span></div></ng-template>
+          <div class="devis-carte__ligne aide-champ" *ngIf="d.avance?.avanceFcfa">
+            <span>{{ 'matériaux' | t }} {{ d.avance.materiauxFcfa | fcfa }}</span><span>{{ 'main-d’œuvre' | t }} {{ d.avance.mainOeuvreFcfa | fcfa }}</span>
+          </div>
+
+          <table class="tableau-compact">
+            <thead><tr><th>{{ 'Étape' | t }}</th><th class="nombre">{{ 'Montant' | t }}</th><th class="nombre" *ngIf="d.avance?.avanceFcfa">{{ 'À déposer' | t }}</th></tr></thead>
             <tbody>
-              <tr *ngFor="let e of d.devis.etapes">
-                <td>{{ e.libelle }}</td>
-                <td>{{ e.dureeJours ? (e.dureeJours + ' ' + ('jours' | t)) : '-' }}</td>
+              <tr *ngFor="let e of d.avance?.etapes || d.devis.etapes">
+                <td>{{ e.ordre }}. {{ e.libelle }}<div class="aide-champ" *ngIf="dureeDe(d, e.ordre) as j">{{ j }} {{ 'jours' | t }}</div></td>
                 <td class="nombre">{{ e.montantFcfa | fcfa }}</td>
+                <td class="nombre" *ngIf="d.avance?.avanceFcfa">{{ e.aDeposerFcfa | fcfa }}</td>
               </tr>
             </tbody>
-            <tfoot><tr><th>{{ 'Total' | t }}</th><th></th><th class="nombre">{{ d.devis.montantTotalFcfa | fcfa }}</th></tr></tfoot>
           </table>
-        </div>
+          <p class="aide-champ" *ngIf="d.avance?.avanceFcfa">{{ 'Sur chaque étape, une part de l’avance est déduite : vous ne payez jamais deux fois.' | t }}</p>
 
-        <p class="aide-champ"><strong>{{ 'Délai' | t }} :</strong> {{ d.devis.delai }}</p>
-        <p class="aide-champ" *ngIf="d.devis.compris"><strong>{{ 'Compris' | t }} :</strong> {{ d.devis.compris }}</p>
-        <p class="aide-champ" *ngIf="d.devis.nonCompris"><strong>{{ 'Non compris' | t }} :</strong> {{ d.devis.nonCompris }}</p>
-        <p class="aide-champ" *ngIf="d.devis.message"><strong>{{ 'Message' | t }} :</strong> {{ d.devis.message }}</p>
+          <details *ngIf="d.devis.compris || d.devis.nonCompris || d.devis.message">
+            <summary>{{ 'Compris, non compris, message' | t }}</summary>
+            <p *ngIf="d.devis.compris"><strong>{{ 'Compris' | t }} :</strong> {{ d.devis.compris }}</p>
+            <p *ngIf="d.devis.nonCompris"><strong>{{ 'Non compris' | t }} :</strong> {{ d.devis.nonCompris }}</p>
+            <p *ngIf="d.devis.message"><strong>{{ 'Message' | t }} :</strong> {{ d.devis.message }}</p>
+          </details>
 
-        <div class="actions actions--fin">
-          <button type="button" class="btn-danger" *ngIf="estEnvoye(d)" (click)="refuser(d)">{{ 'Refuser' | t }}</button>
-          <button type="button" class="btn-success" *ngIf="estEnvoye(d)" (click)="accepter(d)">{{ 'Accepter ce devis' | t }}</button>
-          <button type="button" class="btn-secondaire" *ngIf="d.devis.statut === 'ACCEPTE_EN_ATTENTE'" (click)="annuler(d)">{{ 'Annuler mon acceptation' | t }}</button>
-        </div>
-        <p class="aide-champ" *ngIf="d.devis.statut === 'ACCEPTE_EN_ATTENTE'">
-          {{ 'Le prestataire doit confirmer ; le chantier se créera ensuite.' | t }}
-        </p>
-      </article>
+          <div class="actions">
+            <a class="btn btn-secondaire bouton-action" [routerLink]="['/compte/messagerie']"
+               [queryParams]="d.conversationId ? { conversation: d.conversationId } : { a: d.prestataire?.id, projet: projetId }">
+              <gj-icone nom="message" [taille]="15"></gj-icone>{{ 'Poser une question' | t }}
+            </a>
+            <button type="button" class="btn-danger bouton-action" *ngIf="enAttente(d)" (click)="refuser(d)">{{ 'Refuser' | t }}</button>
+            <button type="button" class="btn-success bouton-action" *ngIf="enAttente(d) && !unAccepte()" (click)="recap = d">{{ 'Accepter ce devis' | t }}</button>
+            <button type="button" class="btn-secondaire bouton-action" *ngIf="d.devis.statut === 'ACCEPTE_EN_ATTENTE'" (click)="annuler(d)">{{ 'Annuler mon acceptation' | t }}</button>
+          </div>
+          <p class="aide-champ" *ngIf="d.devis.statut === 'ACCEPTE_EN_ATTENTE'">
+            {{ 'En attente de la confirmation du prestataire, jusqu’au' | t }} {{ d.devis.echeanceConfirmation | date: 'dd/MM HH:mm' }}.
+          </p>
+        </article>
+      </div>
     </section>
-  `
+  `,
+  styles: [`
+    .devis-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+    .devis-carte { border: 1px solid var(--gj-border); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .devis-carte--choisi { border: 2px solid var(--gj-green); }
+    .devis-carte header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .devis-carte header .badge { white-space: nowrap; flex-shrink: 0; }
+    .devis-carte__total { display: flex; justify-content: space-between; align-items: baseline; font-size: 18px; }
+    .devis-carte__ligne { display: flex; justify-content: space-between; gap: 8px; }
+    .tableau-compact { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: auto; }
+    .tableau-compact td:first-child { word-break: normal; }
+    .tableau-compact td, .tableau-compact th { padding: 4px 2px; border-bottom: 1px solid var(--gj-border); text-align: left; }
+    .tableau-compact .nombre { text-align: right; white-space: nowrap; }
+    .recapitulatif { border: 2px solid var(--gj-gold); border-radius: 14px; padding: 14px; margin-bottom: 14px; background: #fffaf0; }
+  `]
 })
 export class DevisProjetComponent implements OnChanges {
   @Input() projetId = '';
+  @Output() modifie = new EventEmitter<void>();
   devis: any[] = [];
   charge = false;
+  recap: any = null;
+  envoi = false;
 
   constructor(private parcours: ParcoursService, private toast: ToastService) {}
 
@@ -78,22 +133,48 @@ export class DevisProjetComponent implements OnChanges {
     });
   }
 
-  estEnvoye(d: any): boolean {
+  visibles(): any[] {
+    return this.devis.filter(d => d.devis.statut !== 'REMPLACE' && d.devis.statut !== 'RETIRE');
+  }
+
+  enAttente(d: any): boolean {
     return d.devis.statut === 'ENVOYE' || d.devis.statut === 'VU';
   }
 
+  unAccepte(): boolean {
+    return this.devis.some(d => d.devis.statut === 'ACCEPTE_EN_ATTENTE' || d.devis.statut === 'CONFIRME');
+  }
+
+  dureeDe(d: any, ordre: number): number | null {
+    return d.devis.etapes.find((e: any) => e.ordre === ordre)?.dureeJours ?? null;
+  }
+
   accepter(d: any): void {
-    this.parcours.devisAccepter(d.devis.id).subscribe(() => {
-      this.toast.succes('Devis accepté. Le prestataire doit maintenant le confirmer.');
-      this.charger();
+    this.envoi = true;
+    this.parcours.devisAccepter(d.devis.id).subscribe({
+      next: () => {
+        this.envoi = false;
+        this.recap = null;
+        this.toast.succes('Devis accepté. Le prestataire doit maintenant le confirmer.');
+        this.charger();
+        this.modifie.emit();
+      },
+      error: () => (this.envoi = false)
     });
   }
 
   refuser(d: any): void {
+    if (!confirm('Refuser ce devis ? Le prestataire recevra un message poli.')) {
+      return;
+    }
     this.parcours.devisRefuser(d.devis.id).subscribe(() => { this.toast.info('Devis refusé.'); this.charger(); });
   }
 
   annuler(d: any): void {
-    this.parcours.devisAnnulerAcceptation(d.devis.id).subscribe(() => { this.toast.info('Acceptation annulée.'); this.charger(); });
+    this.parcours.devisAnnulerAcceptation(d.devis.id).subscribe(() => {
+      this.toast.info('Acceptation annulée.');
+      this.charger();
+      this.modifie.emit();
+    });
   }
 }

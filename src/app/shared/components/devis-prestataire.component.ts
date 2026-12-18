@@ -53,6 +53,7 @@ import { ToastService } from '../../core/services/toast.service';
           <button type="button" class="btn-secondaire bouton-action" (click)="ajouterEtape()">{{ 'Ajouter une étape' | t }}</button>
         </div>
 
+        <p class="aide-champ">{{ 'Les étapes de votre devis deviendront les étapes du chantier : mêmes libellés, montants et délais.' | t }}</p>
         <div formArrayName="etapes" class="jalons-liste">
           <div class="jalon-ligne" *ngFor="let e of etapes.controls; let i = index" [formGroupName]="i">
             <span class="jalon-num">{{ i + 1 }}</span>
@@ -62,6 +63,42 @@ import { ToastService } from '../../core/services/toast.service';
             <button type="button" class="bouton-action bouton-action--discret" (click)="retirerEtape(i)"
                     [disabled]="etapes.length === 1" [attr.aria-label]="'Supprimer l’étape' | t">×</button>
           </div>
+        </div>
+
+        <!-- DV-04 : avance de demarrage, plafonnee selon le niveau (R-07), remboursee par etape (R-10) -->
+        <div class="carte-section__entete titre-section">
+          <h3>{{ 'Avance de démarrage' | t }}</h3>
+          <span class="badge badge-info" *ngIf="plafond">{{ 'Jusqu’à' | t }} {{ plafond.plafondPct }} %</span>
+        </div>
+        <p class="aide-champ" *ngIf="plafond">{{ plafond.explication }}</p>
+        <div class="grille-form" *ngIf="plafond?.plafondPct">
+          <div class="champ-groupe">
+            <label for="avMat">{{ 'Part matériaux (FCFA)' | t }}</label>
+            <input id="avMat" type="number" min="0" formControlName="avanceMateriauxFcfa" />
+          </div>
+          <div class="champ-groupe">
+            <label for="avMo">{{ 'Part main-d’œuvre (FCFA)' | t }}</label>
+            <input id="avMo" type="number" min="0" formControlName="avanceMainOeuvreFcfa" />
+          </div>
+        </div>
+        <p class="aide-champ" *ngIf="plafond?.plafondPct">
+          {{ 'Avance demandée' | t }} : <strong>{{ avance() | fcfa }}</strong>
+          <ng-container *ngIf="total() > 0"> ({{ pourcentage() }} %)</ng-container>
+          · {{ 'maximum' | t }} {{ avanceMax() | fcfa }}
+        </p>
+        <p class="alerte" *ngIf="avance() > avanceMax()">{{ 'Avance trop élevée : réduisez-la sous votre plafond.' | t }}</p>
+        <div class="tableau-carte" *ngIf="avance() > 0 && avance() <= avanceMax() && total() > 0">
+          <table class="tableau-moderne">
+            <thead><tr><th>{{ 'Étape' | t }}</th><th class="nombre">{{ 'Montant' | t }}</th><th class="nombre">{{ 'Avance remboursée' | t }}</th><th class="nombre">{{ 'Reçu à l’étape' | t }}</th></tr></thead>
+            <tbody>
+              <tr *ngFor="let l of remboursements()">
+                <td>{{ l.ordre }}. {{ l.libelle || '-' }}</td>
+                <td class="nombre">{{ l.montant | fcfa }}</td>
+                <td class="nombre">{{ l.rembourse | fcfa }}</td>
+                <td class="nombre">{{ l.montant - l.rembourse | fcfa }}</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
 
         <div class="grille-form">
@@ -84,7 +121,8 @@ import { ToastService } from '../../core/services/toast.service';
             <div class="kpi__libelle">{{ 'Total du devis' | t }}</div>
             <div class="kpi__valeur">{{ total() | fcfa }}</div>
           </div>
-          <button type="submit" [disabled]="form.invalid || envoi">{{ 'Envoyer le devis' | t }}</button>
+          <span class="alerte alerte--douce" *ngIf="budget && total() > budget">{{ 'Votre devis dépasse le budget indicatif du client' | t }} ({{ budget | fcfa }}).</span>
+          <button type="submit" [disabled]="form.invalid || envoi || avance() > avanceMax()">{{ 'Envoyer le devis' | t }}</button>
         </div>
       </section>
     </form>
@@ -95,13 +133,14 @@ import { ToastService } from '../../core/services/toast.service';
       <ul class="liste-moderne" *ngIf="mesDevis.length">
         <li *ngFor="let d of mesDevis">
           <div class="liste-moderne__corps">
-            <strong>{{ d.projet?.titre || ('Projet' | t) }}</strong>
-            <span class="aide-champ">{{ d.montantTotalFcfa | fcfa }} · {{ d.delai }}</span>
+            <strong>{{ d.projetTitre || ('Projet' | t) }}</strong>
+            <span class="aide-champ">{{ d.montantTotalFcfa | fcfa }} · {{ d.delai }}<ng-container *ngIf="d.avanceFcfa"> · {{ 'avance' | t }} {{ d.avanceFcfa | fcfa }}</ng-container></span>
           </div>
           <span [class]="d.statut | badge">{{ d.statut | libelle }}</span>
           <div class="actions">
             <button type="button" class="bouton-action bouton-action--discret" *ngIf="d.statut === 'ENVOYE' || d.statut === 'VU'" (click)="retirer(d)">{{ 'Retirer' | t }}</button>
             <button type="button" class="bouton-action btn-success" *ngIf="d.statut === 'ACCEPTE_EN_ATTENTE'" (click)="confirmer(d)">{{ 'Confirmer et créer le chantier' | t }}</button>
+            <a class="bouton-action btn btn-secondaire" *ngIf="d.statut === 'CONFIRME' && d.escrowTransactionId" [routerLink]="[baseChantier(), d.escrowTransactionId]">{{ 'Ouvrir le chantier' | t }}</a>
             <button type="button" class="bouton-action btn-danger" *ngIf="d.statut === 'ACCEPTE_EN_ATTENTE'" (click)="refuserAcceptation(d)">{{ 'Refuser' | t }}</button>
           </div>
         </li>
@@ -114,6 +153,11 @@ import { ToastService } from '../../core/services/toast.service';
   `]
 })
 export class DevisPrestataireComponent implements OnInit {
+  plafond: { plafondPct: number; niveau: string; explication: string } | null = null;
+  /** Budget indicatif du client : un devis au-dessus est signale, pas bloque. */
+  budget: number | null = null;
+  /** Cle d'envoi generee a l'ouverture du formulaire : un double appui ne cree qu'un devis (RG-20). */
+  private cleEnvoi = this.nouvelleCle();
   projetPreselectionne = '';
   projets: { id: string; titre: string; localisation?: string }[] = [];
   mesDevis: any[] = [];
@@ -127,6 +171,8 @@ export class DevisPrestataireComponent implements OnInit {
     nonCompris: ['', Validators.maxLength(4000)],
     message: ['', Validators.maxLength(2000)],
     validiteJours: [30, [Validators.required, Validators.min(1), Validators.max(90)]],
+    avanceMateriauxFcfa: [0, Validators.min(0)],
+    avanceMainOeuvreFcfa: [0, Validators.min(0)],
     etapes: this.fb.array([this.nouvelleEtape()])
   });
 
@@ -154,11 +200,52 @@ export class DevisPrestataireComponent implements OnInit {
     this.projetPreselectionne = this.route.snapshot.paramMap.get('projetId') ?? '';
     if (this.projetPreselectionne) {
       this.form.patchValue({ projetId: this.projetPreselectionne });
+      // Titre, lieu et delai du projet choisi, pour que le prestataire sache a quoi il repond.
+      this.http.get<{ projet: any }>(`${environment.apiBaseUrl}/projets/${this.projetPreselectionne}`).subscribe(v =>
+        { this.projets = [{ id: v.projet.id, titre: `${v.projet.titre} · ${v.projet.localisation}${v.projet.delaiSouhaite ? ' · ' + v.projet.delaiSouhaite : ''}` }];
+          this.budget = v.projet.budgetEstimeFcfa ?? null; });
     } else {
       this.http.get<{ id: string; titre: string; localisation?: string }[]>(`${environment.apiBaseUrl}/projets/ouverts`)
         .subscribe(p => (this.projets = p));
     }
+    this.http.get<{ plafondPct: number; niveau: string; explication: string }>(`${environment.apiBaseUrl}/devis/mon-plafond-avance`)
+      .subscribe(p => (this.plafond = p));
     this.charger();
+  }
+
+  avance(): number {
+    const v = this.form.getRawValue();
+    return (Number(v.avanceMateriauxFcfa) || 0) + (Number(v.avanceMainOeuvreFcfa) || 0);
+  }
+
+  avanceMax(): number {
+    return Math.floor(this.total() * (this.plafond?.plafondPct ?? 0) / 100);
+  }
+
+  pourcentage(): string {
+    return (Math.round(this.avance() * 1000 / Math.max(1, this.total())) / 10).toLocaleString('fr-FR');
+  }
+
+  /** R-10 : part d'avance remboursee par etape (meme calcul que le serveur). */
+  remboursements(): { ordre: number; libelle: string; montant: number; rembourse: number }[] {
+    const etapes = this.etapes.getRawValue();
+    const total = this.total();
+    const avance = this.avance();
+    let cumul = 0;
+    return etapes.map((e, i) => {
+      const montant = Number(e.montantFcfa) || 0;
+      const part = i === etapes.length - 1 ? avance - cumul : Math.floor(avance * montant / Math.max(1, total));
+      cumul += part;
+      return { ordre: i + 1, libelle: e.libelle, montant, rembourse: part };
+    });
+  }
+
+  baseChantier(): string {
+    return location.pathname.startsWith('/entreprise-btp') ? '/entreprise-btp/chantiers' : '/artisan/chantiers';
+  }
+
+  private nouvelleCle(): string {
+    return (crypto as any).randomUUID ? (crypto as any).randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   }
 
   charger(): void {
@@ -193,6 +280,9 @@ export class DevisPrestataireComponent implements OnInit {
       nonCompris: v.nonCompris || undefined,
       message: v.message || undefined,
       validiteJours: v.validiteJours,
+      cleEnvoi: this.cleEnvoi,
+      avanceMateriauxFcfa: Number(v.avanceMateriauxFcfa) || 0,
+      avanceMainOeuvreFcfa: Number(v.avanceMainOeuvreFcfa) || 0,
       etapes: this.etapes.getRawValue().map(e => ({
         libelle: e.libelle,
         montantFcfa: Number(e.montantFcfa),
@@ -204,6 +294,7 @@ export class DevisPrestataireComponent implements OnInit {
       next: () => {
         this.envoi = false;
         this.toast.succes('Devis envoyé au client.');
+        this.cleEnvoi = this.nouvelleCle();
         this.charger();
       },
       error: () => (this.envoi = false)
@@ -215,7 +306,13 @@ export class DevisPrestataireComponent implements OnInit {
   }
 
   confirmer(d: any): void {
-    this.parcours.devisConfirmer(d.id).subscribe(() => { this.toast.succes('Chantier créé avec les étapes du devis.'); this.charger(); });
+    if (!confirm('Confirmer ce devis ? Le chantier sera créé avec ses étapes et le contrat sera généré.')) {
+      return;
+    }
+    this.parcours.devisConfirmer(d.id).subscribe(() => {
+      this.toast.succes('Chantier créé. Lisez et acceptez le contrat dans l’écran du chantier.');
+      this.charger();
+    });
   }
 
   refuserAcceptation(d: any): void {
