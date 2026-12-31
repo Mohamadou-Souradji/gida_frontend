@@ -26,6 +26,10 @@ export interface DevisRequest {
   cleEnvoi?: string;
   avanceMateriauxFcfa?: number;
   avanceMainOeuvreFcfa?: number;
+  /** Demande 2 du 31/12 : fichiers joints (plans, photos, fiches), 5 au plus. */
+  piecesJointes?: string[];
+  /** Demande 1 du 31/12 : pourquoi le devis est modifie. */
+  motifModification?: string;
 }
 
 /** Corps de POST /api/chantiers/{id}/reclamations (ReclamationRequest). */
@@ -61,6 +65,36 @@ export class ParcoursService {
   // --- Devis (DevisController, /api/devis) ---
   devisEnvoyer(corps: DevisRequest): Observable<unknown> {
     return this.http.post(`${this.api}/devis`, corps);
+  }
+  /** Demande 1 : nouvelle version d'un devis envoye, meme accepte (PUT /api/devis/{id}). */
+  devisModifier(id: string, corps: DevisRequest): Observable<unknown> {
+    return this.http.put(`${this.api}/devis/${id}`, corps);
+  }
+  /** Demande 4 : historique des demandes de devis et des devis. */
+  devisHistorique(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.api}/devis/historique`);
+  }
+  // --- Demande 7 : suivi d'un projet par un ingenieur (SuiviController, /api/suivis) ---
+  suiviDemander(corps: { projetId?: string; appelOffreId?: string; titre?: string; description?: string; ville?: string; ingenieurId?: string }): Observable<any> {
+    return this.http.post(`${this.api}/suivis`, corps);
+  }
+  suiviMesDemandes(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.api}/suivis/mes-demandes`);
+  }
+  suiviAnnuler(id: string): Observable<any> {
+    return this.http.post(`${this.api}/suivis/${id}/annuler`, {});
+  }
+  suiviRetenir(offreId: string): Observable<any> {
+    return this.http.post(`${this.api}/suivis/offres/${offreId}/retenir`, {});
+  }
+  suiviPourIngenieur(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.api}/suivis/ingenieur`);
+  }
+  suiviProposer(id: string, message: string, honorairesFcfa: number | null): Observable<any> {
+    return this.http.post(`${this.api}/suivis/${id}/offres`, { message, honorairesFcfa });
+  }
+  suiviRetirerOffre(id: string): Observable<any> {
+    return this.http.post(`${this.api}/suivis/${id}/retirer-offre`, {});
   }
   devisMesDevis(): Observable<unknown[]> {
     return this.http.get<unknown[]>(`${this.api}/devis/mes-devis`);

@@ -51,6 +51,7 @@ const LIBELLES: Record<string, string> = {
   INGENIEUR_ARCHITECTE: 'Ingénieur / Architecte',
   FOURNISSEUR_MATERIAUX: 'Fournisseur de matériaux',
   ONG_INSTITUTION: 'ONG / Institution',
+  ADMINISTRATION: 'Équipe Gida Jari',
   // KYC
   NIVEAU_0_NON_VERIFIE: 'Non vérifié',
   NIVEAU_1_TELEPHONE_VERIFIE: 'Téléphone vérifié',

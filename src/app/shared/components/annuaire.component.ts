@@ -7,7 +7,7 @@ import { AuthService } from '../../core/services/auth.service';
 
 /**
  * Annuaire (RG-36, RG-37, PA-9) : trouver un professionnel, et chercher des materiaux
- * chez les fournisseurs. « Demander un prix » ouvre une conversation (version 1).
+ * chez les fournisseurs. « Demander un prix » ouvre une fenetre (demande 5 du 31/12), puis une conversation.
  */
 @Component({
   selector: 'gj-annuaire',
@@ -26,6 +26,19 @@ import { AuthService } from '../../core/services/auth.service';
 
     <!-- Professionnels -->
     <ng-container *ngIf="onglet === 'pros'">
+      <!-- Demande 7 du 31/12 : client et ONG demandent qu'un ingenieur suive leur projet -->
+      <div class="bandeau-suivi" *ngIf="estClient || estOng">
+        <div>
+          <strong>{{ 'Besoin d’un ingénieur pour suivre votre projet ?' | t }}</strong>
+          <p class="aide-champ">{{ 'Il vérifie chaque étape et vous conseille. Les ingénieurs et architectes reçoivent votre demande et vous font une offre.' | t }}</p>
+        </div>
+        <div class="actions">
+          <a class="btn btn-secondaire bouton-action" [routerLink]="estClient ? '/client/suivis' : '/ong/suivis'">{{ 'Mes demandes de suivi' | t }}</a>
+          <button type="button" class="bouton-action" (click)="suiviPour = { cible: null }"><gj-icone nom="user-check" [taille]="16"></gj-icone>{{ 'Demander un suivi de projet' | t }}</button>
+        </div>
+      </div>
+      <gj-demande-suivi *ngIf="suiviPour" [ingenieur]="suiviPour.cible" (fermer)="suiviPour = null" (envoye)="suiviEnvoye()"></gj-demande-suivi>
+
       <form class="filtres-bar" (ngSubmit)="rechercherPros()">
         <div class="champ-groupe">
           <label for="type">{{ 'Métier' | t }}</label>
@@ -74,11 +87,8 @@ import { AuthService } from '../../core/services/auth.service';
         </article>
       </div>
 
-      <section class="carte-section" *ngIf="fiche as f">
-        <div class="carte-section__entete">
-          <h3>{{ f.carte.nom }}</h3>
-          <button type="button" class="btn-secondaire bouton-action" (click)="fiche = null">{{ 'Fermer' | t }}</button>
-        </div>
+      <gj-fenetre *ngIf="fiche as f" [titre]="f.carte.nom" (fermer)="fiche = null">
+        <p class="aide-champ">{{ f.carte.type | libelle }}<ng-container *ngIf="f.carte.zone"> · {{ f.carte.zone }}</ng-container></p>
         <p class="aide-champ" *ngIf="f.responsable && f.responsable !== f.carte.nom">{{ 'Responsable' | t }} : {{ f.responsable }}</p>
         <p *ngIf="f.presentation">{{ f.presentation }}</p>
         <div class="chips">
@@ -106,6 +116,10 @@ import { AuthService } from '../../core/services/auth.service';
           </ng-container>
           <ng-template #indispo><p class="aide-champ"><button type="button" disabled>{{ 'Demander un devis' | t }}</button> {{ f.carte.raisonIndisponible }}</p></ng-template>
         </div>
+        <div class="actions" style="margin-top: 10px" *ngIf="(estClient || estOng) && f.carte.type === 'INGENIEUR_ARCHITECTE'">
+          <button type="button" class="btn-secondaire bouton-action" (click)="suiviPour = { cible: { id: f.carte.id, nom: f.carte.nom } }; fiche = null">
+            <gj-icone nom="user-check" [taille]="16"></gj-icone>{{ 'Lui demander de suivre mon projet' | t }}</button>
+        </div>
         <div class="chips">
           <span class="chip" *ngIf="f.tarifJournalierFcfa"><gj-icone nom="wallet"></gj-icone>{{ f.tarifJournalierFcfa | fcfa }} / {{ 'jour' | t }}</span>
           <span class="chip" *ngIf="f.effectif"><gj-icone nom="users"></gj-icone>{{ 'Effectif' | t }} {{ f.effectif }}</span>
@@ -123,7 +137,7 @@ import { AuthService } from '../../core/services/auth.service';
             <div class="liste-moderne__corps"><strong>{{ a.auteur }} · {{ a.note }} / 5</strong><span>{{ a.commentaire }}</span></div>
           </li>
         </ul>
-      </section>
+      </gj-fenetre>
     </ng-container>
 
     <!-- Materiaux -->
@@ -140,6 +154,10 @@ import { AuthService } from '../../core/services/auth.service';
         <button type="submit"><gj-icone nom="search" [taille]="16"></gj-icone>{{ 'Rechercher' | t }}</button>
       </form>
 
+      <p class="alerte alerte--douce" *ngIf="derniereConversation">
+        {{ 'Demande envoyée au fournisseur.' | t }}
+        <a [routerLink]="['/compte/messagerie']" [queryParams]="{ conversation: derniereConversation }">{{ 'Voir la conversation' | t }}</a>
+      </p>
       <div class="etat-vide" *ngIf="matCharge && !produits.length"><p>{{ 'Aucun produit ne correspond.' | t }}</p></div>
 
       <div class="tableau-carte" *ngIf="produits.length">
@@ -147,7 +165,13 @@ import { AuthService } from '../../core/services/auth.service';
           <thead><tr><th>{{ 'Produit' | t }}</th><th>{{ 'Fournisseur' | t }}</th><th class="nombre">{{ 'Prix' | t }}</th><th>{{ 'Livraison' | t }}</th><th></th></tr></thead>
           <tbody>
             <tr *ngFor="let p of produits">
-              <td><strong>{{ p.nom }}</strong><div class="sous-texte">{{ p.categorie }}</div></td>
+              <td>
+                <div class="produit-cellule">
+                  <img *ngIf="p.photoUrl; else sansPhoto" class="vignette-produit" [src]="p.photoUrl | fichier" [alt]="p.nom" loading="lazy" />
+                  <ng-template #sansPhoto><span class="vignette-produit vignette-produit--vide"><gj-icone nom="package" [taille]="20"></gj-icone></span></ng-template>
+                  <div><strong>{{ p.nom }}</strong><div class="sous-texte">{{ p.categorie }}<ng-container *ngIf="p.photos?.length > 1"> · {{ p.photos.length }} {{ 'photos' | t }}</ng-container></div></div>
+                </div>
+              </td>
               <td>{{ p.fournisseurNom }}</td>
               <td class="nombre">{{ p.prixUnitaireFcfa | fcfa }} <small>/ {{ p.unite }}</small></td>
               <td class="sous-texte">{{ p.zonesLivraison || '-' }}<div *ngIf="p.fraisLivraisonFcfa">{{ p.fraisLivraisonFcfa | fcfa }}</div></td>
@@ -161,8 +185,12 @@ import { AuthService } from '../../core/services/auth.service';
         </table>
       </div>
 
-      <section class="preuve" *ngIf="demande as d">
-        <p><strong>{{ d.produit.nom }}</strong> · {{ d.produit.fournisseurNom }}</p>
+      <!-- Demande 5 du 31/12 : « Demander un prix » ouvre une fenetre, sans descendre en bas de la page -->
+      <gj-fenetre *ngIf="demande as d" [titre]="'Demander un prix' | t" (fermer)="demande = null">
+        <p><strong>{{ d.produit.nom }}</strong> · {{ d.produit.fournisseurNom }} · {{ d.produit.prixUnitaireFcfa | fcfa }} / {{ d.produit.unite }}</p>
+        <div class="vignettes" *ngIf="d.produit.photos?.length">
+          <a *ngFor="let ph of d.produit.photos" [href]="ph | fichier" target="_blank" rel="noopener"><img [src]="ph | fichier" [alt]="d.produit.nom" /></a>
+        </div>
         <div class="grille-form">
           <div class="champ-groupe"><label>{{ 'Quantité' | t }} ({{ d.produit.unite }})</label><input type="number" min="0" [(ngModel)]="d.quantite" /></div>
           <div class="champ-groupe"><label>{{ 'Lieu de livraison' | t }}</label><input [(ngModel)]="d.lieu" /></div>
@@ -174,7 +202,7 @@ import { AuthService } from '../../core/services/auth.service';
           <button type="button" class="btn-secondaire" (click)="demande = null">{{ 'Annuler' | t }}</button>
           <button type="button" class="btn-success" [disabled]="!d.quantite || d.quantite <= 0 || !d.lieu.trim() || envoi" (click)="envoyerDemande()">{{ 'Envoyer la demande' | t }}</button>
         </div>
-      </section>
+      </gj-fenetre>
     </ng-container>
   `
 })
@@ -187,6 +215,9 @@ export class AnnuaireComponent implements OnInit {
   mesProjets: any[] = [];
   projetDemande = '';
   estClient = false;
+  estOng = false;
+  /** Demande 7 : fenetre de demande de suivi (cible = ingenieur choisi, ou null pour tous). */
+  suiviPour: { cible: { id: string; nom: string } | null } | null = null;
   zone = '';
   pros: any[] = [];
   prosCharge = false;
@@ -198,6 +229,8 @@ export class AnnuaireComponent implements OnInit {
   matCharge = false;
   demande: { produit: any; quantite: number | null; lieu: string; dateSouhaitee: string; message: string } | null = null;
   envoi = false;
+  /** Derniere demande de prix envoyee : lien vers la conversation, sans quitter la page. */
+  derniereConversation: string | null = null;
 
   constructor(private parcours: ParcoursService, private toast: ToastService, private router: Router,
               private route: ActivatedRoute, public ref: ReferenceService, private auth: AuthService) {}
@@ -205,6 +238,7 @@ export class AnnuaireComponent implements OnInit {
   ngOnInit(): void {
     this.ref.listes().subscribe(l => (this.metiers = l.corpsDeMetier));
     this.estClient = this.auth.getProfileType() === 'CLIENT_PARTICULIER';
+    this.estOng = this.auth.getProfileType() === 'ONG_INSTITUTION';
     this.projetDemande = this.route.snapshot.queryParamMap.get('projet') ?? '';
     // Le menu lateral ouvre directement l'onglet voulu (?onglet=pros | materiaux).
     this.route.queryParamMap.subscribe(p => {
@@ -215,6 +249,11 @@ export class AnnuaireComponent implements OnInit {
     });
     this.rechercherPros();
     this.rechercherMateriaux();
+  }
+
+  suiviEnvoye(): void {
+    this.suiviPour = null;
+    this.router.navigate([this.estClient ? '/client/suivis' : '/ong/suivis']);
   }
 
   rechercherPros(): void {
@@ -274,8 +313,9 @@ export class AnnuaireComponent implements OnInit {
       next: (conv: any) => {
         this.envoi = false;
         this.demande = null;
-        this.toast.succes('Demande envoyée au fournisseur. Vous recevrez sa réponse dans la messagerie.');
-        this.router.navigate(['/compte/messagerie'], { queryParams: { conversation: conv?.id } });
+        // On reste sur la liste : le fournisseur repond dans la messagerie.
+        this.derniereConversation = conv?.id ?? null;
+        this.toast.succes('Demande envoyée au fournisseur. Sa réponse arrivera dans la messagerie.');
       },
       error: () => (this.envoi = false)
     });

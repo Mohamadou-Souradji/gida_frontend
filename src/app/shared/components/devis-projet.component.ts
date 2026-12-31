@@ -13,23 +13,47 @@ import { ToastService } from '../../core/services/toast.service';
     <section class="carte-section" *ngIf="charge">
       <div class="carte-section__entete">
         <h3><gj-icone nom="clipboard"></gj-icone>{{ 'Devis reçus' | t }} ({{ visibles().length }})</h3>
+        <a class="bouton-action bouton-action--lien" routerLink="/client/devis-historique">{{ 'Historique des devis' | t }}</a>
       </div>
       <div class="etat-vide" *ngIf="!visibles().length"><p>{{ 'Aucun devis pour le moment. Vous serez prévenu à chaque nouveau devis.' | t }}</p></div>
 
-      <!-- Recapitulatif avant acceptation (DV-02) -->
-      <div class="recapitulatif" *ngIf="recap as d">
-        <h4>{{ 'Vous allez accepter ce devis' | t }}</h4>
-        <ul>
+      <!-- Demande 3 du 31/12 : l'acceptation s'ouvre dans une fenetre, au-dessus de la page -->
+      <gj-fenetre *ngIf="recap as d" [titre]="'Vous allez accepter ce devis' | t" (fermer)="recap = null">
+        <ul class="recap-liste">
           <li>{{ 'Prestataire' | t }} : <strong>{{ d.prestataire?.nom }}</strong></li>
           <li>{{ 'Prix total' | t }} : <strong>{{ d.devis.montantTotalFcfa | fcfa }}</strong> {{ 'en' | t }} {{ d.devis.etapes.length }} {{ 'étapes' | t }}</li>
           <li>{{ 'Délai' | t }} : <strong>{{ d.devis.delai }}</strong></li>
           <li *ngIf="d.avance?.avanceFcfa">{{ 'Avance de démarrage' | t }} : <strong>{{ d.avance.avanceFcfa | fcfa }}</strong> ({{ d.avance.pourcentage }} %),
             {{ 'remboursée petit à petit sur chaque étape' | t }}</li>
+          <li *ngIf="d.devis.version > 1">{{ 'Version' | t }} {{ d.devis.version }}<ng-container *ngIf="d.devis.motifModification"> : {{ d.devis.motifModification }}</ng-container></li>
         </ul>
-        <p class="aide-champ">{{ 'Ensuite : le prestataire confirme sous 48 heures, le contrat est généré, vous le lisez et l’acceptez tous les deux, puis vous déposez l’argent de la première étape. Rien n’est versé sans votre validation.' | t }}</p>
+        <p class="alerte alerte--douce" *ngIf="d.depasseBudgetFcfa">{{ 'Au-dessus de votre budget indicatif de' | t }} {{ d.depasseBudgetFcfa | fcfa }}.</p>
+        <p class="aide-champ"><strong>{{ 'Et ensuite ?' | t }}</strong></p>
+        <ol class="etapes-suivantes">
+          <li class="encours">1. {{ 'Vous acceptez' | t }}</li>
+          <li>2. {{ 'Le prestataire confirme sous 48 heures' | t }}</li>
+          <li>3. {{ 'Vous lisez et acceptez le contrat tous les deux' | t }}</li>
+          <li>4. {{ 'Vous déposez l’argent de la première étape' | t }}</li>
+        </ol>
+        <p class="aide-champ">{{ 'Rien n’est versé sans votre validation. Vous pouvez annuler votre acceptation tant que le prestataire n’a pas confirmé.' | t }}</p>
         <div class="actions actions--fin">
           <button type="button" class="btn-secondaire" (click)="recap = null">{{ 'Revenir' | t }}</button>
-          <button type="button" class="btn-success" [disabled]="envoi" (click)="accepter(d)">{{ 'Je confirme : accepter ce devis' | t }}</button>
+          <button type="button" class="btn-success" [disabled]="envoi" (click)="accepter(d)">{{ envoi ? ('Envoi…' | t) : ('Je confirme : accepter ce devis' | t) }}</button>
+        </div>
+      </gj-fenetre>
+
+      <!-- Apres l'acceptation : ou en est-on ? -->
+      <div class="recapitulatif" *ngIf="accepte() as a">
+        <h4><gj-icone nom="check" [taille]="18"></gj-icone>{{ 'Devis accepté' | t }} : {{ a.prestataire?.nom }}</h4>
+        <ol class="etapes-suivantes">
+          <li class="fait">1. {{ 'Vous avez accepté' | t }}</li>
+          <li [class.fait]="a.devis.statut === 'CONFIRME'" [class.encours]="a.devis.statut === 'ACCEPTE_EN_ATTENTE'">2. {{ 'Confirmation du prestataire' | t }}
+            <div *ngIf="a.devis.statut === 'ACCEPTE_EN_ATTENTE'" class="aide-champ">{{ 'jusqu’au' | t }} {{ a.devis.echeanceConfirmation | date: 'dd/MM HH:mm' }}</div></li>
+          <li [class.encours]="a.devis.statut === 'CONFIRME'">3. {{ 'Contrat à accepter' | t }}</li>
+          <li>4. {{ 'Dépôt de la première étape' | t }}</li>
+        </ol>
+        <div class="actions" *ngIf="a.devis.statut === 'CONFIRME' && a.devis.escrowTransactionId">
+          <a class="btn btn-success bouton-action" [routerLink]="['/client/chantiers', a.devis.escrowTransactionId]">{{ 'Ouvrir le chantier et le contrat' | t }}</a>
         </div>
       </div>
 
@@ -47,6 +71,8 @@ import { ToastService } from '../../core/services/toast.service';
             <span class="chip"><gj-icone nom="star" [taille]="14"></gj-icone>{{ d.libelleNote }}</span>
           </div>
 
+          <div *ngIf="d.devis.version > 1"><span class="badge badge-info">{{ 'Version' | t }} {{ d.devis.version }} · {{ 'modifiée' | t }}</span></div>
+          <p class="aide-champ" *ngIf="d.devis.motifModification"><strong>{{ 'Ce qui a changé' | t }} :</strong> {{ d.devis.motifModification }}</p>
           <div class="devis-carte__total">
             <span>{{ 'Total' | t }}</span><strong>{{ d.devis.montantTotalFcfa | fcfa }}</strong>
           </div>
@@ -71,6 +97,11 @@ import { ToastService } from '../../core/services/toast.service';
             </tbody>
           </table>
           <p class="aide-champ" *ngIf="d.avance?.avanceFcfa">{{ 'Sur chaque étape, une part de l’avance est déduite : vous ne payez jamais deux fois.' | t }}</p>
+
+          <div class="pieces-jointes" *ngIf="d.devis.piecesJointes?.length">
+            <a *ngFor="let f of d.devis.piecesJointes; let i = index" class="chip" [href]="f | fichier" target="_blank" rel="noopener">
+              <gj-icone nom="file" [taille]="14"></gj-icone>{{ nomFichier(f, i) }}</a>
+          </div>
 
           <details *ngIf="d.devis.compris || d.devis.nonCompris || d.devis.message">
             <summary>{{ 'Compris, non compris, message' | t }}</summary>
@@ -107,7 +138,9 @@ import { ToastService } from '../../core/services/toast.service';
     .tableau-compact td:first-child { word-break: normal; }
     .tableau-compact td, .tableau-compact th { padding: 4px 2px; border-bottom: 1px solid var(--gj-border); text-align: left; }
     .tableau-compact .nombre { text-align: right; white-space: nowrap; }
-    .recapitulatif { border: 2px solid var(--gj-gold); border-radius: 14px; padding: 14px; margin-bottom: 14px; background: #fffaf0; }
+    .recapitulatif { border: 2px solid var(--gj-green); border-radius: 14px; padding: 14px; margin-bottom: 14px; background: #f6fbf6; }
+    .recapitulatif h4 { display: flex; gap: 6px; align-items: center; margin: 0 0 6px; }
+    .recap-liste { padding-left: 18px; margin: 0 0 8px; }
   `]
 })
 export class DevisProjetComponent implements OnChanges {
@@ -141,6 +174,17 @@ export class DevisProjetComponent implements OnChanges {
     return d.devis.statut === 'ENVOYE' || d.devis.statut === 'VU';
   }
 
+  /** Le devis accepte (ou confirme) du projet, pour afficher la suite du parcours. */
+  accepte(): any {
+    return this.devis.find(d => d.devis.statut === 'ACCEPTE_EN_ATTENTE' || d.devis.statut === 'CONFIRME') ?? null;
+  }
+
+  nomFichier(url: string, i: number): string {
+    const nom = decodeURIComponent((url.split('/').pop() || '').replace(/^[0-9a-f-]{32,36}[_-]?/i, ''));
+    const ext = (url.split('.').pop() || '').toUpperCase();
+    return nom && !nom.startsWith('.') ? nom : `Fichier ${i + 1}${ext && ext.length <= 4 ? ' (' + ext + ')' : ''}`;
+  }
+
   unAccepte(): boolean {
     return this.devis.some(d => d.devis.statut === 'ACCEPTE_EN_ATTENTE' || d.devis.statut === 'CONFIRME');
   }
@@ -155,7 +199,7 @@ export class DevisProjetComponent implements OnChanges {
       next: () => {
         this.envoi = false;
         this.recap = null;
-        this.toast.succes('Devis accepté. Le prestataire doit maintenant le confirmer.');
+        this.toast.succes('Devis accepté. Le prestataire doit maintenant le confirmer : vous serez prévenu.');
         this.charger();
         this.modifie.emit();
       },

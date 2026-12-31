@@ -67,7 +67,8 @@ export class NotificationsComponent implements OnInit {
       case 'chantiers': return id ? `${base}/chantiers/${id}` : `${base}/chantiers`;
       case 'reclamations': return `${base}/chantiers`;
       case 'projets': return profil === 'CLIENT_PARTICULIER' && id ? `/client/projets/${id}` : `${base}/projets`;
-      case 'devis': return profil === 'CLIENT_PARTICULIER' ? '/client' : `${base}/devis`;
+      case 'devis': return profil === 'CLIENT_PARTICULIER' ? '/client/devis-historique' : `${base}/devis`;
+      case 'suivis': return `${base}/suivis`;
       case 'propositions': return profil === 'CLIENT_PARTICULIER' ? '/client/propositions' : base;
       case 'catalogue': return '/fournisseur';
       case 'appels-offres': return base;

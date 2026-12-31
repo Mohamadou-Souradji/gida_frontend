@@ -96,4 +96,7 @@ export interface Produit {
   stockDisponible: number;
   actif: boolean;
   fournisseur?: Utilisateur;
+  /** Demande 6 du 31/12 : jusqu'a 4 photos ; photoUrl = la premiere. */
+  photos?: string[];
+  photoUrl?: string;
 }

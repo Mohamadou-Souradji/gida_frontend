@@ -1,3 +1,4 @@
+import { SuivisComponent } from '../../shared/components/suivis.component';
 import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { SharedModule } from '../../shared/shared.module';
@@ -15,6 +16,7 @@ import { OngProfilComponent } from './pages/profil.component';
       { path: '', component: OngAppelsOffresComponent },
       { path: 'appels-offres/:appelOffreId/candidatures', component: CandidaturesComponent },
       { path: 'profil', component: OngProfilComponent },
+      { path: 'suivis', component: SuivisComponent },
       { path: 'annuaire', component: AnnuaireComponent }
     ])
   ]

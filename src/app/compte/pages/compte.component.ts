@@ -41,7 +41,7 @@ import { compresserPhoto } from '../../shared/util/image';
         </div>
       </section>
 
-      <section class="carte-section">
+      <section class="carte-section" *ngIf="!equipe()">
         <div class="carte-section__entete"><h3><gj-icone nom="map-pin"></gj-icone>{{ (estPro() ? 'Lieu de travail' : 'Où vous habitez') | t }}</h3></div>
         <form class="form-page" [formGroup]="lieu" (ngSubmit)="enregistrerLieu()">
           <div class="grille-form">
@@ -63,8 +63,9 @@ import { compresserPhoto } from '../../shared/util/image';
       </section>
 
       <div class="liens-rapides carte-section">
-        <a [routerLink]="auth.accueil() + '/profil'"><gj-icone nom="user"></gj-icone>{{ 'Mon profil' | t }}<gj-icone nom="arrow-right" [taille]="16"></gj-icone></a>
-        <a routerLink="/compte/kyc"><gj-icone nom="shield"></gj-icone>{{ 'Vérification' | t }}<gj-icone nom="arrow-right" [taille]="16"></gj-icone></a>
+        <a *ngIf="!equipe()" [routerLink]="auth.accueil() + '/profil'"><gj-icone nom="user"></gj-icone>{{ 'Mon profil' | t }}<gj-icone nom="arrow-right" [taille]="16"></gj-icone></a>
+        <a *ngIf="equipe()" routerLink="/admin"><gj-icone nom="shield"></gj-icone>{{ 'Administration' | t }}<gj-icone nom="arrow-right" [taille]="16"></gj-icone></a>
+        <a *ngIf="!equipe()" routerLink="/compte/kyc"><gj-icone nom="shield"></gj-icone>{{ 'Vérification' | t }}<gj-icone nom="arrow-right" [taille]="16"></gj-icone></a>
         <a *ngIf="estPro()" routerLink="/compte/portfolio"><gj-icone nom="image"></gj-icone>{{ 'Mes réalisations' | t }}<gj-icone nom="arrow-right" [taille]="16"></gj-icone></a>
         <a routerLink="/compte/conditions"><gj-icone nom="file"></gj-icone>{{ 'Conditions générales' | t }}<gj-icone nom="arrow-right" [taille]="16"></gj-icone></a>
       </div>
@@ -122,6 +123,11 @@ export class CompteComponent implements OnInit {
 
   constructor(public auth: AuthService, private api: ApiService, private toast: ToastService, private fb: FormBuilder,
               private http: HttpClient) {}
+
+  /** Demande 9 : compte de l'equipe, sans profil metier ni verification. */
+  equipe(): boolean {
+    return this.auth.getProfileType() === 'ADMINISTRATION';
+  }
 
   ngOnInit(): void {
     this.auth.rafraichirCompte().subscribe(c =>

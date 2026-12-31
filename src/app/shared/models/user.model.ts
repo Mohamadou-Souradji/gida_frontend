@@ -4,7 +4,9 @@ export type ProfileType =
   | 'ENTREPRISE_BTP'
   | 'INGENIEUR_ARCHITECTE'
   | 'FOURNISSEUR_MATERIAUX'
-  | 'ONG_INSTITUTION';
+  | 'ONG_INSTITUTION'
+  /** Demande 9 (31/12) : compte de l'equipe Gida Jari, administration seule, aucun profil metier. */
+  | 'ADMINISTRATION';
 
 /** 7 niveaux de verification KYC - voir Architecture Globale V3, section 5.1. */
 export type KycLevel =

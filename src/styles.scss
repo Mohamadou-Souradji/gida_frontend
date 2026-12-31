@@ -1005,3 +1005,41 @@ gj-icone { display: inline-flex; vertical-align: middle; }
 .bandeau-cg { margin-bottom: 14px; }
 .bandeau-cg a { font-weight: 700; margin-left: 6px; }
 .alerte--douce { background: #fff7e6; border-left-color: var(--gj-gold); color: #7a5410; }
+
+/* Fenetres (demandes 3, 5 et 7 du 31/12/2026) */
+.dialogue--large { width: min(640px, 100%); max-height: 92vh; overflow-y: auto; }
+.fenetre__entete { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.fenetre__entete h3 { margin: 0; }
+.fenetre__fermer { background: transparent; color: var(--gj-text-muted); border: 0; box-shadow: none; font-size: 26px; line-height: 1; padding: 0 4px; min-height: 0; }
+.fenetre__fermer:hover { color: var(--gj-text); background: transparent; }
+.dialogue .grille-form { margin-top: 8px; }
+.vignettes { display: flex; gap: 8px; flex-wrap: wrap; }
+.vignettes img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; border: 1px solid var(--gj-border); background: #f3f4f6; }
+.vignettes--grandes img { width: 140px; height: 140px; }
+.vignette-produit { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; border: 1px solid var(--gj-border); flex-shrink: 0; background: #f3f4f6; }
+.produit-cellule { display: flex; gap: 10px; align-items: center; }
+.pieces-jointes { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+.pieces-jointes a, .pieces-jointes span.chip { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+.chronologie { list-style: none; padding: 0; margin: 8px 0 0; border-left: 2px solid var(--gj-border); }
+.chronologie li { position: relative; padding: 4px 0 10px 16px; }
+.chronologie li::before { content: ''; position: absolute; left: -6px; top: 9px; width: 10px; height: 10px; border-radius: 50%; background: var(--gj-blue); }
+.chronologie li.chronologie--cle::before { background: var(--gj-green); }
+.chronologie small { color: var(--gj-text-muted); }
+.etapes-suivantes { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 0; padding: 0; list-style: none; }
+.etapes-suivantes li { flex: 1 1 150px; border: 1px solid var(--gj-border); border-radius: 10px; padding: 8px 10px; font-size: 13px; background: #fff; }
+.etapes-suivantes li.fait { border-color: var(--gj-green); background: #f0faf1; }
+.etapes-suivantes li.encours { border-color: var(--gj-gold); background: #fffaf0; }
+.vignette-produit--vide { display: inline-flex; align-items: center; justify-content: center; color: var(--gj-text-muted); }
+.bandeau-suivi { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px;
+  margin: 0 0 16px; border: 1px solid #cfe0f5; border-radius: 14px; background: #f3f8fe; }
+.bandeau-suivi p { margin: 2px 0 0; }
+.vignette-photo { position: relative; display: inline-block; }
+.vignette-photo__retirer { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; min-height: 0; padding: 0; border-radius: 50%;
+  background: #fff; color: var(--gj-text); border: 1px solid var(--gj-border); font-size: 14px; line-height: 1; box-shadow: none; }
+.chronologie > li { display: block; border: 0; border-radius: 0; box-shadow: none; background: none; margin: 0; min-height: 0; }
+.chronologie > li > * { text-align: left; }
+.filtres-bar--ligne { flex-wrap: wrap; }
+.filtres-bar--ligne > input, .filtres-bar--ligne > select { flex: 1 1 220px; width: auto; margin: 0; }
+.etapes-suivantes > li { display: block; box-shadow: none; margin: 0; }
+.recap-liste > li { display: list-item; border: 0; border-radius: 0; box-shadow: none; padding: 2px 0; margin: 0; background: none; }
+body.fenetre-ouverte { overflow: hidden; }

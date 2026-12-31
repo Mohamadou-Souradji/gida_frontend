@@ -1,3 +1,5 @@
+import { HistoriqueDevisComponent } from '../../shared/components/historique-devis.component';
+import { SuivisComponent } from '../../shared/components/suivis.component';
 import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { SharedModule } from '../../shared/shared.module';
@@ -29,6 +31,8 @@ import { PropositionsComponent } from './pages/propositions.component';
       { path: 'projets/:id', component: ProjetDetailComponent },
       { path: 'projets/:id/modifier', component: ProjetFormComponent },
       { path: 'propositions', component: PropositionsComponent },
+      { path: 'devis-historique', component: HistoriqueDevisComponent },
+      { path: 'suivis', component: SuivisComponent },
       { path: 'chantiers', component: ChantiersListeComponent },
       { path: 'chantiers/:id', component: ChantierDetailComponent },
       { path: 'annuaire', component: AnnuaireComponent }

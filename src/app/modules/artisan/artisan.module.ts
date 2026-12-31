@@ -1,3 +1,4 @@
+import { HistoriqueDevisComponent } from '../../shared/components/historique-devis.component';
 import { NgModule } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import { SharedModule } from '../../shared/shared.module';
@@ -20,6 +21,7 @@ import { ArtisanProfilComponent } from './pages/profil.component';
       { path: 'profil', component: ArtisanProfilComponent },
       { path: 'projets', component: ProjetsOuvertsComponent },
       { path: 'devis', component: DevisPrestataireComponent },
+      { path: 'devis-historique', component: HistoriqueDevisComponent },
       { path: 'devis/nouveau/:projetId', component: DevisPrestataireComponent },
       { path: 'chantiers', component: ChantiersListeComponent },
       { path: 'chantiers/:id', component: ChantierDetailComponent },

@@ -30,6 +30,8 @@ export interface ReponseVerifierOtp {
   compteExistant?: boolean;
   userId?: string;
   profileType?: ProfileType;
+  /** Demande 9 : ce numero fait partie de l'equipe -> compte d'administration sans profil. */
+  equipe?: boolean;
 }
 
 /** Reponse de /auth/forgot-password : reponse neutre (le compte peut ne pas exister). */
@@ -64,7 +66,8 @@ export const ACCUEIL_PAR_PROFIL: Record<ProfileType, string> = {
   ENTREPRISE_BTP: '/entreprise-btp',
   INGENIEUR_ARCHITECTE: '/expert',
   FOURNISSEUR_MATERIAUX: '/fournisseur',
-  ONG_INSTITUTION: '/ong'
+  ONG_INSTITUTION: '/ong',
+  ADMINISTRATION: '/admin'
 };
 
 /**

@@ -32,6 +32,15 @@ export class MenuService {
   sections(): SectionMenu[] {
     const profil = this.auth.getProfileType();
     const sections: SectionMenu[] = [];
+    // Demande 9 : le compte d'equipe n'a que l'administration (aucun espace metier, aucune verification).
+    if (profil === 'ADMINISTRATION') {
+      sections.push({ titre: 'Administration', liens: ADMIN });
+      sections.push({ titre: 'Compte', liens: [
+        { libelle: 'Notifications', icone: 'bell', lien: '/compte/notifications', pastille: 'notifications' },
+        { libelle: 'Mon compte', icone: 'wallet', lien: '/compte', exact: true }
+      ] });
+      return this.finir(sections);
+    }
     if (profil) {
       sections.push({ titre: ESPACE_NOM[profil], liens: ESPACE[profil] });
     }
@@ -53,6 +62,10 @@ export class MenuService {
     if (this.auth.estAdmin()) {
       sections.push({ titre: 'Administration', liens: ADMIN });
     }
+    return this.finir(sections);
+  }
+
+  private finir(sections: SectionMenu[]): SectionMenu[] {
     sections.forEach(s => s.liens.forEach(l => {
       if (!l.options) {
         l.options = l.query
@@ -67,17 +80,19 @@ export class MenuService {
 const PROS: ProfileType[] = ['ARTISAN', 'ENTREPRISE_BTP', 'INGENIEUR_ARCHITECTE', 'FOURNISSEUR_MATERIAUX'];
 
 /** AP-07 : chaque espace porte son nom en tete. */
-const ESPACE_NOM: Record<ProfileType, string> = {
+const ESPACE_NOM: Record<Exclude<ProfileType, 'ADMINISTRATION'>, string> = {
   CLIENT_PARTICULIER: 'Espace Client', ARTISAN: 'Espace Artisan', ENTREPRISE_BTP: 'Espace Entreprise',
   INGENIEUR_ARCHITECTE: 'Espace Ingénieur', FOURNISSEUR_MATERIAUX: 'Espace Fournisseur', ONG_INSTITUTION: 'Espace ONG'
 };
 
-const ESPACE: Record<ProfileType, LienMenu[]> = {
+const ESPACE: Record<Exclude<ProfileType, 'ADMINISTRATION'>, LienMenu[]> = {
   CLIENT_PARTICULIER: [
     { libelle: 'Tableau de bord', icone: 'layout', lien: '/client', exact: true },
     { libelle: 'Nouveau projet', icone: 'plus', lien: '/client/projets/nouveau' },
     { libelle: 'Mes chantiers', icone: 'hard-hat', lien: '/client/chantiers' },
+    { libelle: 'Historique des devis', icone: 'clipboard', lien: '/client/devis-historique' },
     { libelle: 'Offres des ingénieurs', icone: 'file', lien: '/client/propositions' },
+    { libelle: 'Suivi par un ingénieur', icone: 'user-check', lien: '/client/suivis' },
     { libelle: 'Trouver un prestataire', icone: 'search', lien: '/client/annuaire', query: { onglet: 'pros' } },
     { libelle: 'Matériaux', icone: 'package', lien: '/client/annuaire', query: { onglet: 'materiaux' } },
     { libelle: 'Mon profil', icone: 'user', lien: '/client/profil' }
@@ -86,6 +101,7 @@ const ESPACE: Record<ProfileType, LienMenu[]> = {
     { libelle: 'Tableau de bord', icone: 'layout', lien: '/artisan', exact: true },
     { libelle: 'Projets près de chez moi', icone: 'briefcase', lien: '/artisan/projets' },
     { libelle: 'Mes devis', icone: 'clipboard', lien: '/artisan/devis' },
+    { libelle: 'Historique des devis', icone: 'list', lien: '/artisan/devis-historique' },
     { libelle: 'Mes chantiers', icone: 'hard-hat', lien: '/artisan/chantiers' },
     { libelle: 'Matériaux', icone: 'package', lien: '/artisan/annuaire', query: { onglet: 'materiaux' } },
     { libelle: 'Mon profil', icone: 'user', lien: '/artisan/profil' }
@@ -94,6 +110,7 @@ const ESPACE: Record<ProfileType, LienMenu[]> = {
     { libelle: 'Appels d\'offres', icone: 'layout', lien: '/entreprise-btp', exact: true },
     { libelle: 'Projets près de chez moi', icone: 'briefcase', lien: '/entreprise-btp/projets' },
     { libelle: 'Mes offres', icone: 'clipboard', lien: '/entreprise-btp/devis' },
+    { libelle: 'Historique des devis', icone: 'list', lien: '/entreprise-btp/devis-historique' },
     { libelle: 'Mes chantiers', icone: 'hard-hat', lien: '/entreprise-btp/chantiers' },
     { libelle: 'Matériaux', icone: 'package', lien: '/entreprise-btp/annuaire', query: { onglet: 'materiaux' } },
     { libelle: 'Mon profil', icone: 'building', lien: '/entreprise-btp/profil' }
@@ -101,6 +118,7 @@ const ESPACE: Record<ProfileType, LienMenu[]> = {
   INGENIEUR_ARCHITECTE: [
     { libelle: 'Mes propositions', icone: 'file', lien: '/expert', exact: true },
     { libelle: 'Projets à étudier', icone: 'briefcase', lien: '/expert/projets' },
+    { libelle: 'Demandes de suivi', icone: 'user-check', lien: '/expert/suivis' },
     { libelle: 'Chantiers suivis', icone: 'hard-hat', lien: '/expert/chantiers' },
     { libelle: 'Matériaux', icone: 'package', lien: '/expert/annuaire', query: { onglet: 'materiaux' } },
     { libelle: 'Mon profil', icone: 'user', lien: '/expert/profil' }
@@ -113,6 +131,7 @@ const ESPACE: Record<ProfileType, LienMenu[]> = {
   ONG_INSTITUTION: [
     { libelle: 'Appels d\'offres', icone: 'layout', lien: '/ong', exact: true },
     { libelle: 'Trouver un prestataire', icone: 'search', lien: '/ong/annuaire', query: { onglet: 'pros' } },
+    { libelle: 'Suivi par un ingénieur', icone: 'user-check', lien: '/ong/suivis' },
     { libelle: 'Mon profil', icone: 'building', lien: '/ong/profil' }
   ]
 };

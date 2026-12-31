@@ -216,8 +216,9 @@ import { ProfileType } from '../../../shared/models/user.model';
             <p class="auth__sous-titre">{{ 'Numéro vérifié. Choisissez votre profil et renseignez vos informations.' | t }}</p>
 
             <form [formGroup]="inscriptionForm" (ngSubmit)="inscrire()">
-              <label>{{ 'Profil' | t }}</label>
-              <div class="choix-profils" role="radiogroup">
+              <p class="alerte alerte--douce" *ngIf="equipe">{{ 'Ce numéro fait partie de l’équipe Gida Jari : vous créez un compte d’administration, sans profil client ou prestataire.' | t }}</p>
+              <label *ngIf="!equipe">{{ 'Profil' | t }}</label>
+              <div class="choix-profils" role="radiogroup" *ngIf="!equipe">
                 <label *ngFor="let p of profils" class="choix" [class.choisi]="inscriptionForm.value.profileType === p.code">
                   <input type="radio" formControlName="profileType" [value]="p.code" />
                   <span class="choix__texte">{{ p.code | libelle }}</span>
@@ -544,6 +545,8 @@ export class LoginComponent implements OnInit {
   emailMasque = '';
   envoi = false;
 
+  /** Demande 9 : numero de l'equipe Gida Jari (compte d'administration sans profil). */
+  equipe = false;
   profils: { code: ProfileType }[] = [
     { code: 'CLIENT_PARTICULIER' }, { code: 'ARTISAN' }, { code: 'ENTREPRISE_BTP' },
     { code: 'INGENIEUR_ARCHITECTE' }, { code: 'FOURNISSEUR_MATERIAUX' }, { code: 'ONG_INSTITUTION' }
@@ -681,6 +684,13 @@ export class LoginComponent implements OnInit {
           this.etape = 'identifiants';
           return;
         }
+        // Demande 9 : un numero de l'equipe ouvre un compte d'administration, sans profil metier.
+        this.equipe = !!res.equipe;
+        if (this.equipe) {
+          this.inscriptionForm.patchValue({ profileType: 'ADMINISTRATION' as ProfileType });
+        } else if (this.inscriptionForm.value.profileType === 'ADMINISTRATION') {
+          this.inscriptionForm.patchValue({ profileType: 'CLIENT_PARTICULIER' as ProfileType });
+        }
         this.etape = 'inscription';
       },
       error: () => (this.envoi = false)
@@ -737,7 +747,8 @@ export class LoginComponent implements OnInit {
     this.authService.inscrire({ ...inscription, cgVersionAcceptee: cgAcceptees ? this.cgVersion : undefined } as any).subscribe({
       next: () => {
         this.envoi = false;
-        this.router.navigate([this.authService.accueil() + '/profil']);
+        const accueil = this.authService.accueil();
+        this.router.navigate([accueil === '/admin' ? accueil : accueil + '/profil']);
       },
       error: () => (this.envoi = false)
     });
